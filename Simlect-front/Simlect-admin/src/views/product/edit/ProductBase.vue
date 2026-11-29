@@ -62,6 +62,16 @@
         />
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
+      <!-- [zh] 品牌（可留空） -->
+      <div class="m-field-block">
+        <label class="m-field-label">品牌</label>
+        <el-input
+          v-model="productInfo.brand"
+          data-testid="brand-input"
+          placeholder="请输入品牌，可留空"
+          clearable
+        />
+      </div>
     <!-- [zh] 闭合标签 `</section>` -->
     </section>
 
@@ -125,6 +135,17 @@
         @change="getProductPropertyList"
         :disabled="route.params.productId != null"
       />
+    <!-- [zh] 闭合标签 `</el-form-item>` -->
+    </el-form-item>
+    <!-- [zh] 品牌（可留空，不阻塞保存） -->
+    <el-form-item label="品牌" prop="brand">
+      <el-input
+        v-model="productInfo.brand"
+        data-testid="brand-input"
+        placeholder="请输入品牌，可留空"
+        clearable
+        style="width: 300px"
+      ></el-input>
     <!-- [zh] 闭合标签 `</el-form-item>` -->
     </el-form-item>
     <!-- [zh] 开始标签 `<el-form-item>` -->

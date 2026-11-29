@@ -24,6 +24,8 @@ public interface ProductInfoMapper<T,P> extends BaseMapper<T,P> {
 
 	List<String> selectAllProductIds();
 
+	List<String> selectDistinctBrands();
+
 	Integer selectCountByCategoryUnion(@Param("query") ProductInfoQuery query);
 
 	List<ProductInfo> selectListByCategoryUnion(@Param("query") ProductInfoQuery query);

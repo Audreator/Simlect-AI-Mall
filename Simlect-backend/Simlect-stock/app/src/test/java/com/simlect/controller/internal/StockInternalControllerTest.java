@@ -4,6 +4,7 @@ import com.simlect.api.dto.SkuStockBatchChangeDTO;
 import com.simlect.api.dto.SkuStockChangeDTO;
 import com.simlect.api.dto.SkuStockDTO;
 import com.simlect.biz.SkuStockService;
+import com.simlect.controller.AGlobalExceptionHandlerController;
 import com.simlect.entity.vo.PaginationResultVO;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -41,7 +42,9 @@ class StockInternalControllerTest {
     void setUp() {
         StockInternalController controller = new StockInternalController();
         ReflectionTestUtils.setField(controller, "skuStockService", skuStockService);
-        mockMvc = MockMvcBuilders.standaloneSetup(controller).build();
+        mockMvc = MockMvcBuilders.standaloneSetup(controller)
+                .setControllerAdvice(new AGlobalExceptionHandlerController())
+                .build();
     }
 
     @Test
@@ -110,6 +113,46 @@ class StockInternalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.productId").value("P1"))
                 .andExpect(jsonPath("$.data.totalStock").value(120));
+    }
+
+    @Test
+    void batchGet_returnsTotals() throws Exception {
+        when(skuStockService.batchTotals(java.util.List.of("P1", "P2")))
+                .thenReturn(java.util.Map.of("P1", 9, "P2", 0));
+
+        mockMvc.perform(post("/internal/stock/batchGet")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productIds\":[\"P1\",\"P2\"]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].productId").value("P1"))
+                .andExpect(jsonPath("$.data.items[0].totalStock").value(9))
+                .andExpect(jsonPath("$.data.items[1].totalStock").value(0));
+    }
+
+    @Test
+    void batchGet_fromSkuItemsAndRejectsTooMany() throws Exception {
+        when(skuStockService.batchTotals(java.util.List.of("P1")))
+                .thenReturn(java.util.Map.of("P1", 3));
+
+        mockMvc.perform(post("/internal/stock/batchGet")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"items\":[{\"productId\":\"P1\",\"propertyValueIdHash\":\"h1\"}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.items[0].totalStock").value(3));
+
+        StringBuilder body = new StringBuilder("{\"productIds\":[");
+        for (int i = 0; i < 51; i++) {
+            if (i > 0) {
+                body.append(',');
+            }
+            body.append("\"P").append(i).append("\"");
+        }
+        body.append("]}");
+        mockMvc.perform(post("/internal/stock/batchGet")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body.toString()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("error"));
     }
 
     @Test

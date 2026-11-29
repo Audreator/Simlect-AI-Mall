@@ -141,6 +141,7 @@ const menuList = ref([
       { name: '分类管理', path: '/product/category' },
       { name: '商品属性', path: '/product/ProductProperty' },
       { name: '商品管理', path: '/product' },
+      { name: '品牌复核', path: '/product/brandReview' },
     ],
   },
   {

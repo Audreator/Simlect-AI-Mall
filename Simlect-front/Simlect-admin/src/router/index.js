@@ -133,6 +133,14 @@ const router = createRouter({
           }
         },
         {
+          path: '/product/brandReview',
+          name: 'brandReview',
+          component: () => import('@/views/product/BrandReview.vue'),
+          meta: {
+            itemList: ["商品", "品牌复核"]
+          }
+        },
+        {
           path: '/order/orderList',
           name: '订单管理',
           component: () => import('@/views/order/OrderList.vue'),

@@ -94,6 +94,15 @@
           </div>
         </template>
 
+        <!-- [zh] 品牌列：待复核商品显示标记 -->
+        <template #slotBrand="{ index, row }">
+          <div v-if="row.brand" class="brand-cell">
+            <el-tag v-if="row.brandStatus == 1" type="warning" effect="dark" size="small">待复核</el-tag>
+            <span class="brand-name">{{ row.brand }}</span>
+          </div>
+          <span v-else>—</span>
+        </template>
+
         <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
         <template #slotStatus="{ index, row }">
           <!-- [zh] 开始标签 `<el-tag>` -->
@@ -236,6 +245,12 @@ const columns = [
     label: 'SKU数量',
     prop: 'skuCount',
     width: 100,
+  },
+  {
+    label: '品牌',
+    prop: 'brand',
+    width: 130,
+    scopedSlots: 'slotBrand',
   },
   {
     label: '状态',
@@ -462,6 +477,12 @@ onUnmounted(() => {
     /* [zh] 样式规则 `cursor: pointer;` */
     cursor: pointer;
   /* [zh] 样式规则 `}` */
+  }
+
+  .brand-cell {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
   }
 
   /* [zh] 样式规则 `.list-op-panel {` */

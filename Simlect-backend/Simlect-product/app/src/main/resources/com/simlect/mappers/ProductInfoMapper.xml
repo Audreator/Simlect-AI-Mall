@@ -29,6 +29,10 @@
 		<result column="total_sale" property="totalSale"  />
 		<!--0:未推荐 1:已经推荐-->
 		<result column="commend_type" property="commendType"  />
+		<!--品牌-->
+		<result column="brand" property="brand"  />
+		<!--0未设置 1待复核 2已通过 3已驳回-->
+		<result column="brand_status" property="brandStatus"  />
 	</resultMap>
 
 
@@ -36,7 +40,7 @@
 	<sql id="base_column_list">
 		 p.product_id,p.product_name,p.cover,p.create_time,
 		 p.category_id,p.p_category_id,p.status,p.min_price,p.max_price,
-		 p.total_sale,p.commend_type,p.product_desc
+		 p.total_sale,p.commend_type,p.product_desc,p.brand,p.brand_status
 	</sql>
 
 	<sql id="base_condition_filed">
@@ -74,16 +78,26 @@
 				 and  p.status = #{query.status}
 			</if>
 			<if test="query.minPrice != null">
-				 and  p.min_price = #{query.minPrice}
+				 <![CDATA[ and  p.max_price >= #{query.minPrice} ]]>
 			</if>
 			<if test="query.maxPrice != null">
-				 and  p.max_price = #{query.maxPrice}
+				 <![CDATA[ and  p.min_price <= #{query.maxPrice} ]]>
 			</if>
 			<if test="query.totalSale != null">
 				 and  p.total_sale = #{query.totalSale}
 			</if>
 			<if test="query.commendType != null">
 				 and  p.commend_type = #{query.commendType}
+			</if>
+			<if test="query.brand != null and query.brand != ''">
+				 and  p.brand = #{query.brand}
+			</if>
+			<if test="query.brandStatus != null">
+				 and  p.brand_status = #{query.brandStatus}
+			</if>
+			<if test="query.brandMissing != null and query.brandMissing">
+				 and  p.brand_status = 0
+				 and (p.brand is null or p.brand = '')
 			</if>
 			<if test="query.priceFrom != null">
 				 and  p.min_price &gt;= #{query.priceFrom}
@@ -138,7 +152,7 @@
 	<sql id="list_select_columns">
 		 p.product_id,p.product_name,p.cover,p.create_time,
 		p.category_id,p.p_category_id,p.status,p.min_price,p.max_price,
-		p.total_sale,p.commend_type
+		p.total_sale,p.commend_type,p.brand,p.brand_status
 		<if test="query.queryDesc==false">
 			,p.product_desc
 		</if>
@@ -174,7 +188,7 @@
 	</select>
 
 	<select id="selectListByCategoryUnion" resultMap="base_result_map">
-		SELECT product_id,product_name,cover,create_time,category_id,p_category_id,status,min_price,max_price,total_sale,commend_type
+		SELECT product_id,product_name,cover,create_time,category_id,p_category_id,status,min_price,max_price,total_sale,commend_type,brand,brand_status
 		<if test="query.queryDesc==false">
 			,product_desc
 		</if>
@@ -245,6 +259,12 @@
 			<if test="bean.commendType != null">
 				 commend_type,
 			</if>
+			<if test="bean.brand != null">
+				 brand,
+			</if>
+			<if test="bean.brandStatus != null">
+				 brand_status,
+			</if>
 		 </trim>
 		 <trim prefix="values (" suffix=")" suffixOverrides="," >
 			<if test="bean.productId!=null">
@@ -282,6 +302,12 @@
 			</if>
 			<if test="bean.commendType!=null">
 				 #{bean.commendType},
+			</if>
+			<if test="bean.brand!=null">
+				 #{bean.brand},
+			</if>
+			<if test="bean.brandStatus!=null">
+				 #{bean.brandStatus},
 			</if>
 		 </trim>
 	</insert>
@@ -403,6 +429,12 @@
 			<if test="bean.commendType!=null">
 				 commend_type = VALUES(commend_type),
 			</if>
+			<if test="bean.brand!=null">
+				 brand = VALUES(brand),
+			</if>
+			<if test="bean.brandStatus!=null">
+				 brand_status = VALUES(brand_status),
+			</if>
 		 </trim>
 	</insert>
 
@@ -420,7 +452,8 @@
 			 min_price,
 			 max_price,
 			 total_sale,
-			 commend_type
+			 commend_type,
+			 brand
 		 )values
 		 <foreach collection="list" item="item" separator=",">
 			 (
@@ -435,7 +468,8 @@
 				 #{item.minPrice},
 				 #{item.maxPrice},
 				 #{item.totalSale},
-				 #{item.commendType}
+				 #{item.commendType},
+				 #{item.brand}
 			 )
 		 </foreach>
 	</insert>
@@ -454,7 +488,8 @@
 			 min_price,
 			 max_price,
 			 total_sale,
-			 commend_type
+			 commend_type,
+			 brand
 		 )values
 		 <foreach collection="list" item="item" separator=",">
 			 (
@@ -469,7 +504,8 @@
 				 #{item.minPrice},
 				 #{item.maxPrice},
 				 #{item.totalSale},
-				 #{item.commendType}
+				 #{item.commendType},
+				 #{item.brand}
 			 )
 		 </foreach>
 			on DUPLICATE key update 
@@ -484,7 +520,8 @@
 			min_price = VALUES(min_price),
 			max_price = VALUES(max_price),
 			total_sale = VALUES(total_sale),
-			commend_type = VALUES(commend_type)
+			commend_type = VALUES(commend_type),
+			brand = COALESCE(VALUES(brand), brand)
 	</insert>
 
 	<!--多条件修改-->
@@ -526,6 +563,12 @@
 			</if>
 			<if test="bean.commendType != null">
 				 commend_type = #{bean.commendType},
+			</if>
+			<if test="bean.brand != null">
+				 brand = #{bean.brand},
+			</if>
+			<if test="bean.brandStatus != null">
+				 brand_status = #{bean.brandStatus},
 			</if>
  		 </set>
  		 <include refid="query_condition" />
@@ -574,6 +617,12 @@
 			<if test="bean.commendType != null">
 				 commend_type = #{bean.commendType},
 			</if>
+			<if test="bean.brand != null">
+				 brand = #{bean.brand},
+			</if>
+			<if test="bean.brandStatus != null">
+				 brand_status = #{bean.brandStatus},
+			</if>
  		 </set>
  		 where product_id=#{productId}
 	</update>
@@ -590,6 +639,12 @@
 
 	<select id="selectAllProductIds" resultType="java.lang.String">
 		select product_id from product_info
+	</select>
+
+	<select id="selectDistinctBrands" resultType="java.lang.String">
+		select distinct brand from product_info
+		where brand_status = 2 and brand is not null and brand != ''
+		order by brand asc
 	</select>
 
 <!--	新增或修改商品信息-->
