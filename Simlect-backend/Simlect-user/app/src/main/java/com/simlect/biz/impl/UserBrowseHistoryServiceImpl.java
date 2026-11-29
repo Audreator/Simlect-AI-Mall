@@ -67,23 +67,8 @@ public class UserBrowseHistoryServiceImpl implements UserBrowseHistoryService {
         if (StringTools.isEmpty(userId) || StringTools.isEmpty(productId)) {
             return;
         }
-        UserBrowseHistoryQuery query = new UserBrowseHistoryQuery();
-        query.setUserId(userId);
-        query.setProductId(productId);
-        query.setOrderBy("browse_time desc");
-        List<UserBrowseHistory> exists = userBrowseHistoryMapper.selectList(query);
-        Date now = new Date();
-        if (!exists.isEmpty()) {
-            UserBrowseHistory update = new UserBrowseHistory();
-            update.setBrowseTime(now);
-            userBrowseHistoryMapper.updateByHistoryId(update, exists.get(0).getHistoryId());
-            return;
-        }
-        UserBrowseHistory history = new UserBrowseHistory();
-        history.setUserId(userId);
-        history.setProductId(productId);
-        history.setBrowseTime(now);
-        userBrowseHistoryMapper.insert(history);
+        // 依赖唯一键 uk_browse_user_product 原子累加浏览次数，避免先查后写丢失并发计数
+        userBrowseHistoryMapper.recordBrowseUpsert(userId, productId, new Date());
     }
 
     @Override

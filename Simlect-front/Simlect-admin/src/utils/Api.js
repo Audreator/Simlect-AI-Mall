@@ -56,6 +56,9 @@ const Api = {
 
     loadUser: "/user/loadUser",
     changeStatus: "/user/changeStatus",
+    userAiProfileGet: "/user/aiProfile/get",
+    userAiProfileRefresh: "/user/aiProfile/refresh",
+    userAiProfileClear: "/user/aiProfile/clear",
 
     saveSysSaveLogistics: "/setting/saveLogistics",
     getSysLogistics: "/setting/getLogistics",

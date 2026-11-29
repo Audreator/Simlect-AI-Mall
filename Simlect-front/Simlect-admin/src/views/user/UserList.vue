@@ -80,17 +80,25 @@
 
         <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
         <template #slotOperation="{ index, row }">
-          <!-- [zh] 开始标签 `<a>` -->
-          <a href="javascript:void(0)" class="a-link" @click="changeStatus(row)">{{ row.status == 0 ? "启用" : "禁用" }}</a>
+          <div class="user-op-panel">
+            <a href="javascript:void(0)" class="a-link" data-testid="ai-profile-link" @click="openProfile(row)">AI 画像</a>
+            <a href="javascript:void(0)" class="a-link" @click="changeStatus(row)">{{ row.status == 0 ? "启用" : "禁用" }}</a>
+          </div>
         </template>
       </Table>
     </div>
   </el-card>
+  <UserAiProfileDrawer
+    :show="profileDrawerVisible"
+    :user-id="profileUserId"
+    @close="profileDrawerVisible = false"
+  />
 </template>
 
 <script setup>
 import { ref, reactive, getCurrentInstance, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
+import UserAiProfileDrawer from './UserAiProfileDrawer.vue'
 const { proxy } = getCurrentInstance()
 const router = useRouter()
 
@@ -137,7 +145,7 @@ const columns = [
   {
     label: '操作',
     prop: 'operation',
-    width: 80,
+    width: 140,
     scopedSlots: 'slotOperation',
   },
 ]
@@ -145,6 +153,14 @@ const columns = [
 const tableInfoRef = ref()
 const searchForm = ref({})
 const tableData = ref({})
+const profileDrawerVisible = ref(false)
+const profileUserId = ref('')
+
+const openProfile = (row) => {
+  profileUserId.value = row.userId
+  profileDrawerVisible.value = true
+}
+
 const loadDataList = async () => {
   let params = {
     pageNo: tableData.value.pageNo,
@@ -189,5 +205,11 @@ const changeStatus = (row) => {
   /* [zh] 样式规则 `height: calc(100vh - 135px);` */
   height: calc(100vh - 135px);
 /* [zh] 样式规则 `}` */
+}
+
+.user-op-panel {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
 }
 </style>
