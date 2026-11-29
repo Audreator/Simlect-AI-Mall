@@ -70,7 +70,7 @@ instance.interceptors.response.use(
 );
 
 const request = (config) => {
-    const { url, params, dataType, showLoading = true, responseType = responseTypeJson, showError = true, sensitiveConfirmToken } = config;
+    const { url, params, dataType, showLoading = true, responseType = responseTypeJson, showError = true, sensitiveConfirmToken, timeout } = config;
     let contentType = contentTypeForm;
     if (dataType != null && dataType == 'json') {
         contentType = contentTypeJson;
@@ -93,7 +93,7 @@ const request = (config) => {
     if (contentType === contentTypeJson) {
         headers['Content-Type'] = contentTypeJson;
     }
-    return instance.post(url, formData, {
+    const requestConfig = {
         onUploadProgress: (event) => {
             if (config.uploadProgressCallback) {
                 config.uploadProgressCallback(event);
@@ -104,7 +104,12 @@ const request = (config) => {
         showLoading: showLoading,
         errorCallback: config.errorCallback,
         showError: showError,
-    }).catch(error => {
+    };
+    // 仅显式传入 timeout 时覆盖默认 10s，保持原有行为不变
+    if (timeout != null) {
+        requestConfig.timeout = timeout;
+    }
+    return instance.post(url, formData, requestConfig).catch(error => {
         if (error.showError) {
             Message.error(error.msg);
         }

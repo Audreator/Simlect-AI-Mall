@@ -98,6 +98,13 @@ mybatis:
   configuration:
     map-underscore-to-camel-case: true
 
+rag:
+  document:
+    chunk-max-tokens: ${RAG_DOC_CHUNK_MAX_TOKENS:600}
+    chunk-overlap-tokens: ${RAG_DOC_CHUNK_OVERLAP_TOKENS:80}
+    chunk-min-tokens: ${RAG_DOC_CHUNK_MIN_TOKENS:80}
+    chunk-max-per-doc: ${RAG_DOC_CHUNK_MAX_PER_DOC:2000}
+
 management:
   endpoints:
     web:
