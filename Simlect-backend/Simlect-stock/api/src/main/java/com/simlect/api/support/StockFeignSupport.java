@@ -8,7 +8,9 @@ import com.simlect.api.dto.SkuStockChangeDTO;
 import com.simlect.api.dto.SkuStockDTO;
 import com.simlect.api.dto.SkuStockQueryDTO;
 import com.simlect.api.dto.SkuStockSetDTO;
+import com.simlect.api.dto.StockBatchGetDTO;
 import com.simlect.api.vo.ProductTotalStockVO;
+import com.simlect.api.vo.StockBatchGetVO;
 import com.simlect.api.vo.StockChangeResultVO;
 import com.simlect.compensation.StockBatchCompensatePort;
 import com.simlect.entity.po.ProductItem;
@@ -19,7 +21,9 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 /**
  * 这个类干什么？
  * 业务 Service 调用 simlect-stock（库存） 时的门面：内部转调 StockFeignClient，
@@ -99,6 +103,25 @@ public class StockFeignSupport implements StockBatchCompensatePort {
         ProductTotalStockVO vo = feignResponseSupport.call(
                 () -> stockFeignClient.totalByProduct(new ProductIdDTO(productId)), "查询商品总库存失败");
         return vo == null || vo.getTotalStock() == null ? 0 : vo.getTotalStock();
+    }
+
+    public Map<String, Integer> batchTotals(List<String> productIds) {
+        Map<String, Integer> result = new HashMap<>();
+        if (productIds == null || productIds.isEmpty()) {
+            return result;
+        }
+        StockBatchGetDTO dto = new StockBatchGetDTO();
+        dto.setProductIds(productIds);
+        StockBatchGetVO vo = feignResponseSupport.call(
+                () -> stockFeignClient.batchGet(dto), "批量查询商品总库存失败");
+        if (vo != null && vo.getItems() != null) {
+            for (ProductTotalStockVO item : vo.getItems()) {
+                if (item != null && item.getProductId() != null) {
+                    result.put(item.getProductId(), item.getTotalStock() == null ? 0 : item.getTotalStock());
+                }
+            }
+        }
+        return result;
     }
 
     public PaginationResultVO<SkuStockDTO> listLessThan(Integer pageNo, Integer pageSize, Integer threshold) {

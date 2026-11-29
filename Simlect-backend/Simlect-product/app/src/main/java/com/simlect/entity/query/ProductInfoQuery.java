@@ -46,6 +46,12 @@ public class ProductInfoQuery extends BaseParam {
 
 	private Integer commendType;
 
+	private String brand;
+
+	private Integer brandStatus;
+
+	private Boolean brandMissing;
+
 	private String CategoryIdOrPCategoryId;
 
 	private Boolean categoryUnionQuery;
@@ -247,6 +253,30 @@ public class ProductInfoQuery extends BaseParam {
 
 	public Integer getCommendType(){
 		return this.commendType;
+	}
+
+	public void setBrand(String brand){
+		this.brand = brand;
+	}
+
+	public String getBrand(){
+		return this.brand;
+	}
+
+	public void setBrandStatus(Integer brandStatus){
+		this.brandStatus = brandStatus;
+	}
+
+	public Integer getBrandStatus(){
+		return this.brandStatus;
+	}
+
+	public void setBrandMissing(Boolean brandMissing){
+		this.brandMissing = brandMissing;
+	}
+
+	public Boolean getBrandMissing(){
+		return this.brandMissing;
 	}
 
 	public BigDecimal getPriceFrom() {

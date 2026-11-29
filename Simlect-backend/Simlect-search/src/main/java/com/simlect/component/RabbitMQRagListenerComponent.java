@@ -172,6 +172,7 @@ public class RabbitMQRagListenerComponent {
             metaData.put("productId", productId);
             metaData.put("dataType", RagDataTypeEnum.PRODUCT.getType());
             metaData.put("productName", productInfo.getProductName());
+            putProductFilterMetadata(metaData, productInfo);
             Document document = new Document(prefixId, context.toString(), metaData);
             documentList.add(document);
             log.info("添加基础商品文档 - ID: {}, content: {}, metaData: {}",
@@ -213,6 +214,7 @@ public class RabbitMQRagListenerComponent {
                 metaDataWithSKU.put("productId", productId);
                 metaDataWithSKU.put("dataType", RagDataTypeEnum.PRODUCT.getType());
                 metaDataWithSKU.put("productName", productInfo.getProductName());
+                putProductFilterMetadata(metaDataWithSKU, productInfo);
                 skuMap.put("skuProperty", contextWithSKU);
                 metaDataWithSKU.put("skuList", skuMap);
                 Document documentWithSKU = new Document(prefixId + "_" + dbSku.getPropertyValueIdHash(), contextWithSKU.toString(), metaDataWithSKU);
@@ -305,5 +307,20 @@ public class RabbitMQRagListenerComponent {
         return documents.stream()
                 .filter(doc -> doc != null && doc.getText() != null && !doc.getText().trim().isEmpty())
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 写入商品筛选 metadata。brand 只有复核通过（brand_status=2）时才有值，
+     * 待复核/已驳回统一写空串，避免 Agent 误筛。
+     */
+    private void putProductFilterMetadata(Map<String, Object> metaData, ProductRagIndexVO productInfo) {
+        metaData.put("brand", productInfo.getBrand() == null ? "" : productInfo.getBrand());
+        metaData.put("categoryId", productInfo.getCategoryId() == null ? "" : productInfo.getCategoryId());
+        if (productInfo.getMinPrice() != null) {
+            metaData.put("minPrice", productInfo.getMinPrice());
+        }
+        if (productInfo.getMaxPrice() != null) {
+            metaData.put("maxPrice", productInfo.getMaxPrice());
+        }
     }
 }

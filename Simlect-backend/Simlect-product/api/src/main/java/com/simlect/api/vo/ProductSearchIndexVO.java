@@ -15,6 +15,7 @@ public class ProductSearchIndexVO implements Serializable {
     private BigDecimal maxPrice;
     private Integer totalSale;
     private Integer status;
+    private String brand;
 
     public String getProductId() { return productId; }
     public void setProductId(String productId) { this.productId = productId; }
@@ -34,4 +35,6 @@ public class ProductSearchIndexVO implements Serializable {
     public void setTotalSale(Integer totalSale) { this.totalSale = totalSale; }
     public Integer getStatus() { return status; }
     public void setStatus(Integer status) { this.status = status; }
+    public String getBrand() { return brand; }
+    public void setBrand(String brand) { this.brand = brand; }
 }

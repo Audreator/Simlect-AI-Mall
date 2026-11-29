@@ -8,8 +8,10 @@ import com.simlect.api.dto.SkuStockChangeDTO;
 import com.simlect.api.dto.SkuStockDTO;
 import com.simlect.api.dto.SkuStockQueryDTO;
 import com.simlect.api.dto.SkuStockSetDTO;
+import com.simlect.api.dto.StockBatchGetDTO;
 import com.simlect.api.support.FeignFallbackResponses;
 import com.simlect.api.vo.ProductTotalStockVO;
+import com.simlect.api.vo.StockBatchGetVO;
 import com.simlect.api.vo.StockChangeResultVO;
 import com.simlect.entity.vo.PaginationResultVO;
 import com.simlect.entity.vo.ResponseVO;
@@ -82,6 +84,11 @@ public class StockFeignFallbackFactory implements FallbackFactory<StockFeignClie
 
                 @Override
                 public ResponseVO<ProductTotalStockVO> totalByProduct(ProductIdDTO dto) {
+                    return FeignFallbackResponses.unavailable("库存服务");
+                }
+
+                @Override
+                public ResponseVO<StockBatchGetVO> batchGet(StockBatchGetDTO dto) {
                     return FeignFallbackResponses.unavailable("库存服务");
                 }
 

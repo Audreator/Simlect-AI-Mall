@@ -25,6 +25,11 @@ const Api = {
     deleteProduct: "/productInfo/deleteProduct",
     commendProduct: "/productInfo/commendProduct",
 
+    loadBrandReview: "/productInfo/brand/loadReviewList",
+    approveBrand: "/productInfo/brand/approve",
+    rejectBrand: "/productInfo/brand/reject",
+    batchApproveBrand: "/productInfo/brand/batchApprove",
+
     loadOrderStatus: "/order/loadOrderStatus",
     loadOrder: "/order/loadOrder",
     getLogistics: "/order/getLogistics",

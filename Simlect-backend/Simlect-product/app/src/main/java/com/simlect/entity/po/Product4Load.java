@@ -38,6 +38,10 @@ public class Product4Load implements Serializable {
 
 	private Integer commendType;
 
+	private String brand;
+
+	private Integer brandStatus;
+
 	private Integer totalStock;
 
 	private Integer skuCount;
@@ -162,6 +166,22 @@ public class Product4Load implements Serializable {
 
 	public Integer getCommendType(){
 		return this.commendType;
+	}
+
+	public void setBrand(String brand){
+		this.brand = brand;
+	}
+
+	public String getBrand(){
+		return this.brand;
+	}
+
+	public void setBrandStatus(Integer brandStatus){
+		this.brandStatus = brandStatus;
+	}
+
+	public Integer getBrandStatus(){
+		return this.brandStatus;
 	}
 
 	@Override

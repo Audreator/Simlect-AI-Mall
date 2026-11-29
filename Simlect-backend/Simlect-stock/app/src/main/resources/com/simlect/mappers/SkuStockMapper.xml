@@ -44,6 +44,21 @@
         WHERE product_id = #{productId}
     </select>
 
+    <resultMap id="TotalStockMap" type="com.simlect.domain.SkuStock">
+        <result column="product_id" property="productId"/>
+        <result column="total_stock" property="stock"/>
+    </resultMap>
+
+    <select id="selectTotalStockByProductIds" resultMap="TotalStockMap">
+        SELECT product_id, COALESCE(SUM(stock), 0) AS total_stock
+        FROM sku_stock
+        WHERE product_id IN
+        <foreach item="item" collection="productIds" separator="," open="(" close=")">
+            #{item}
+        </foreach>
+        GROUP BY product_id
+    </select>
+
     <select id="countLessThan" resultType="java.lang.Integer">
         SELECT COUNT(1)
         FROM sku_stock

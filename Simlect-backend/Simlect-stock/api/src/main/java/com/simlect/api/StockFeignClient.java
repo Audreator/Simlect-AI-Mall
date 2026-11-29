@@ -6,8 +6,10 @@ import com.simlect.api.dto.SkuStockChangeDTO;
 import com.simlect.api.dto.SkuStockDTO;
 import com.simlect.api.dto.SkuStockQueryDTO;
 import com.simlect.api.dto.SkuStockSetDTO;
+import com.simlect.api.dto.StockBatchGetDTO;
 import com.simlect.api.dto.ProductIdDTO;
 import com.simlect.api.vo.ProductTotalStockVO;
+import com.simlect.api.vo.StockBatchGetVO;
 import com.simlect.api.vo.StockChangeResultVO;
 import com.simlect.api.fallback.StockFeignFallbackFactory;
 import com.simlect.entity.vo.PaginationResultVO;
@@ -56,6 +58,9 @@ public interface StockFeignClient {
 
     @PostMapping("/totalByProduct")
     ResponseVO<ProductTotalStockVO> totalByProduct(@RequestBody ProductIdDTO dto);
+
+    @PostMapping("/batchGet")
+    ResponseVO<StockBatchGetVO> batchGet(@RequestBody StockBatchGetDTO dto);
 
     @PostMapping("/listLessThan")
     ResponseVO<PaginationResultVO<SkuStockDTO>> listLessThan(@RequestBody LessStockPageDTO dto);

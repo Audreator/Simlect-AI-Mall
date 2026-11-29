@@ -144,6 +144,7 @@ public class ProductInternalService {
         vo.setMaxPrice(product.getMaxPrice());
         vo.setTotalSale(product.getTotalSale());
         vo.setStatus(product.getStatus());
+        vo.setBrand(approvedBrand(product));
         return vo;
     }
 
@@ -159,6 +160,11 @@ public class ProductInternalService {
         vo.setProductId(product.getProductId());
         vo.setProductName(product.getProductName());
         vo.setStatus(product.getStatus());
+        // 只有复核通过的品牌才进入 RAG metadata，待复核/已驳回写空避免误筛
+        vo.setBrand(approvedBrand(product));
+        vo.setCategoryId(product.getCategoryId());
+        vo.setMinPrice(product.getMinPrice());
+        vo.setMaxPrice(product.getMaxPrice());
 
         ProductPropertyValueQuery propertyValueQuery = new ProductPropertyValueQuery();
         propertyValueQuery.setProductId(productId);
@@ -200,5 +206,13 @@ public class ProductInternalService {
             return Collections.emptyList();
         }
         return list.stream().map(ProductInfo::getProductId).collect(Collectors.toList());
+    }
+
+    private static String approvedBrand(ProductInfo product) {
+        if (product == null || !Integer.valueOf(2).equals(product.getBrandStatus())) {
+            return null;
+        }
+        String brand = product.getBrand();
+        return brand == null || brand.isEmpty() ? null : brand;
     }
 }
