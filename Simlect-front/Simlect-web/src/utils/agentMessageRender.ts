@@ -187,3 +187,84 @@ export const cleanAgentActionStreamText = (content?: string | null) => {
   }
   return text;
 };
+
+export type AgentMultiBlock =
+  | { kind: 'text'; text: string }
+  | { kind: 'product_list'; intro?: string; products: Record<string, any>[] }
+  | { kind: 'order_list'; orders: Record<string, any>[] };
+
+export interface AgentMultiResultPayload {
+  type: 'MULTI_RESULT';
+  intro: string;
+  blocks: AgentMultiBlock[];
+}
+
+const MULTI_INTRO_FALLBACK = '已分别处理你的问题';
+
+const pickRecords = (raw: unknown): Record<string, any>[] =>
+  Array.isArray(raw)
+    ? raw.filter((item): item is Record<string, any> => !!item && typeof item === 'object' && !Array.isArray(item))
+    : [];
+
+const normalizeMultiBlocks = (raw: unknown): AgentMultiBlock[] => {
+  if (!Array.isArray(raw)) return [];
+  const blocks: AgentMultiBlock[] = [];
+  raw.forEach((block) => {
+    if (!block || typeof block !== 'object' || Array.isArray(block)) return;
+    const kind = (block as Record<string, any>).kind;
+    if (kind === 'text') {
+      const text = String((block as Record<string, any>).text ?? '').trim();
+      if (text) blocks.push({ kind: 'text', text });
+      return;
+    }
+    if (kind === 'product_list') {
+      const products = pickRecords((block as Record<string, any>).products).filter(
+        (item) => item.productId != null || item.product_id != null
+      );
+      if (products.length) {
+        const intro = String((block as Record<string, any>).intro ?? '').trim();
+        blocks.push({ kind: 'product_list', intro, products });
+      }
+      return;
+    }
+    if (kind === 'order_list') {
+      const orders = pickRecords((block as Record<string, any>).orders).filter(
+        (item) => item.orderId != null || item.order_id != null
+      );
+      if (orders.length) blocks.push({ kind: 'order_list', orders });
+    }
+  });
+  return blocks;
+};
+
+/**
+ * 识别并清洗多子问题复合卡片（MULTI_RESULT）。
+ * - 正常 JSON：按 blocks 归一化；
+ * - bizType 标记了 multi_result 但 JSON 为空/损坏：降级为 intro 文本，绝不把原始 JSON 当纯文本展示。
+ */
+export const normalizeMultiResultPayload = (
+  raw?: string | null,
+  bizType?: string | null
+): AgentMultiResultPayload | null => {
+  const isMultiBiz = bizType === 'multi_result';
+  const text = (raw || '').trim();
+
+  if (text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed) && parsed.type === 'MULTI_RESULT') {
+        const intro = typeof parsed.intro === 'string' && parsed.intro.trim()
+          ? parsed.intro.trim()
+          : MULTI_INTRO_FALLBACK;
+        return { type: 'MULTI_RESULT', intro, blocks: normalizeMultiBlocks(parsed.blocks) };
+      }
+    } catch {
+      // 损坏 JSON → 走 bizType 降级分支
+    }
+  }
+
+  if (!isMultiBiz) return null;
+  const fallbackText =
+    text && !text.startsWith('{') && !text.startsWith('[') ? text : MULTI_INTRO_FALLBACK;
+  return { type: 'MULTI_RESULT', intro: fallbackText, blocks: [] };
+};

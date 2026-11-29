@@ -79,6 +79,53 @@ def _extract_search_result_cards(
     return fallback
 
 
+def _extract_multi_result_cards(assistant_text: str | None) -> list[dict]:
+    """从 MULTI_RESULT 复合卡片中按 product_list 出现顺序汇总商品（最多 12 个）。
+
+    多子问题回复的 assistant_message 是单个 JSON 对象而不是商品数组，
+    因此普通 _extract_search_result_cards 解析不到，需要单独提取。
+    """
+    text = (assistant_text or "").strip()
+    if not text.startswith("{"):
+        return []
+    try:
+        payload = json.loads(text)
+    except json.JSONDecodeError:
+        return []
+    if not isinstance(payload, dict) or payload.get("type") != "MULTI_RESULT":
+        return []
+    blocks = payload.get("blocks")
+    if not isinstance(blocks, list):
+        return []
+
+    cards: list[dict] = []
+    seen: set[str] = set()
+    for block in blocks:
+        if not isinstance(block, dict) or block.get("kind") != "product_list":
+            continue
+        products = block.get("products")
+        if not isinstance(products, list):
+            continue
+        for item in products:
+            if not isinstance(item, dict):
+                continue
+            pid = item.get("productId") or item.get("product_id")
+            if not pid:
+                continue
+            product_id = str(pid)
+            if product_id in seen:
+                continue
+            seen.add(product_id)
+            cards.append({
+                "productId": product_id,
+                "productName": item.get("productName") or item.get("product_name") or "",
+                "minPrice": item.get("minPrice", item.get("min_price")),
+            })
+            if len(cards) >= 12:
+                return cards
+    return cards
+
+
 def _cards_history_summary(cards: list[dict]) -> str:
     """把展示给用户的商品卡片清单压成一行可读文本（写入历史浓缩缓存，供后续轮次指代）。"""
     parts: list[str] = []
@@ -143,6 +190,9 @@ class PostTurnService:
 
         # 3.5 记录「已展示给用户的商品卡片」（有序），供后续轮次解析「第一个商品」指代
         search_cards = _extract_search_result_cards(assistant_cards, assistant_text, tool_biz)
+        if not search_cards:
+            # 多子问题复合卡片：从 product_list blocks 按出现顺序汇总
+            search_cards = _extract_multi_result_cards(assistant_text)
         if search_cards:
             memory.state["lastSearchResults"] = search_cards[:12]
         elif "SEARCH_PRODUCTS" in (tools_called or []):

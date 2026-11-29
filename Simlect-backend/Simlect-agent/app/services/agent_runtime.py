@@ -158,6 +158,18 @@ async def stream_llm_turn(
     return gathered  # 返回完整聚合消息供后续工具调用解析（若有）
 
 
+def _is_multi_result_json(text: str | None) -> bool:
+    """判断文本是否为 P5 复合卡片 MULTI_RESULT JSON。"""
+    raw = (text or "").strip()
+    if not raw.startswith("{"):
+        return False
+    try:
+        obj = json.loads(raw)
+    except json.JSONDecodeError:
+        return False
+    return isinstance(obj, dict) and obj.get("type") == "MULTI_RESULT"
+
+
 def _strip_emojis_from_assistant(assistant: str) -> str:
     """
     对最终 assistant 文本去 emoji；若为商品搜索 JSON 则只处理 intro 字段。
@@ -434,6 +446,21 @@ async def finalize_agent_response(
     user_id = agent_msg["userId"]  # 从 agent_msg Map 取 userId
     message_id = agent_msg["messageId"]  # 取 messageId
     full_text = "".join(chunks)  # 拼接流式 chunk 为完整 LLM 文本（类似 StringBuilder.toString()）
+
+    # 多子问题复合卡片：直接推 DONE + 落库，跳过商品/订单卡解析，避免 JSON 被二次改写
+    if biz_type == "multi_result" or _is_multi_result_json(full_text):
+        multi_payload = full_text if _is_multi_result_json(full_text) else json.dumps(
+            {"type": "MULTI_RESULT", "intro": "已分别处理你的问题", "blocks": []},
+            ensure_ascii=False,
+        )
+        await stream_service.push_done(
+            user_id, message_id, multi_payload, "multi_result", agent_msg.get("userMessage")
+        )
+        await agent_message_service.complete_message(
+            message_id, multi_payload, "multi_result", biz_data
+        )
+        return None
+
     is_consult_turn = is_product_consult_turn(  # 判断是否商品咨询回合（来自商品页 + 特定 messageCard）
         user_text,
         message_card,

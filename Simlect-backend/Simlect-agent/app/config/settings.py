@@ -104,6 +104,12 @@ class Settings(BaseSettings):
     order_query_lookback_days: int = 90
     force_mcp_on_llm_skip: bool = False
 
+    # 多子问题（P5）：最多拆解任务数、单任务/总超时、子 Agent ReAct 轮数
+    multi_max_tasks: int = 5
+    multi_task_timeout_seconds: int = 20
+    multi_total_timeout_seconds: int = 60
+    multi_subagent_max_react_rounds: int = 2
+
     @property
     def mysql_dsn(self) -> str:
 
