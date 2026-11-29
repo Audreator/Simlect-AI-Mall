@@ -58,13 +58,27 @@
       </template>
       <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
       <template #slotAi="{ row }">
-        <!-- [zh] 开始标签 `<p>` -->
-        <p class="msg-line ai">{{ clipText(row.assistantMessage) }}</p>
+        <!-- [zh] 开始标签 `<el-tooltip>` -->
+        <el-tooltip
+          effect="dark"
+          placement="top-start"
+          :disabled="!row.assistantMessage"
+        >
+          <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
+          <template #content>
+            <!-- [zh] 开始标签 `<div>` -->
+            <div class="agent-tooltip-body">{{ row.assistantMessage }}</div>
+          </template>
+          <!-- [zh] 开始标签 `<p>` -->
+          <p class="msg-line ai">{{ clipText(row.assistantMessage) }}</p>
+        </el-tooltip>
       </template>
       <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
       <template #slotOp="{ row }">
         <!-- [zh] 开始标签 `<div>` -->
         <div class="list-op-panel">
+          <!-- [zh] 开始标签 `<OpBtn>` -->
+          <OpBtn tips="详情" @click="showDetail(row)" />
           <!-- [zh] 开始标签 `<OpBtn>` -->
           <OpBtn icon="icon-delete" type="danger" tips="删除" @click="delRow(row)" />
         <!-- [zh] 闭合标签 `</div>` -->
@@ -72,15 +86,20 @@
       </template>
     </Table>
   </el-card>
+  <!-- [zh] 开始标签 `<AgentMessageDetailDialog>` -->
+  <AgentMessageDetailDialog v-model:visible="detailVisible" :row="detailRow" />
 </template>
 
 <script setup>
 import { getCurrentInstance, ref } from 'vue'
+import AgentMessageDetailDialog from './AgentMessageDetailDialog.vue'
 
 const { proxy } = getCurrentInstance()
 const tableRef = ref()
 const tableData = ref({})
 const searchForm = ref({ userId: '', bizType: '' })
+const detailVisible = ref(false)
+const detailRow = ref({})
 
 const clipText = (text) => {
   if (!text) return '—'
@@ -96,7 +115,7 @@ const columns = [
   { label: '用户消息', prop: 'userMessage', scopedSlots: 'slotUser' },
   { label: 'AI回复', prop: 'assistantMessage', scopedSlots: 'slotAi' },
   { label: '时间', prop: 'sendTime', width: 170 },
-  { label: '操作', prop: 'op', width: 80, scopedSlots: 'slotOp' },
+  { label: '操作', prop: 'op', width: 130, scopedSlots: 'slotOp' },
 ]
 
 const loadDataList = async () => {
@@ -113,6 +132,11 @@ const loadDataList = async () => {
   })
   if (!result) return
   Object.assign(tableData.value, result.data)
+}
+
+const showDetail = (row) => {
+  detailRow.value = row
+  detailVisible.value = true
 }
 
 const delRow = (row) => {
@@ -169,6 +193,25 @@ const delRow = (row) => {
   display: inline-flex;
   /* [zh] 样式规则 `gap: 6px;` */
   gap: 6px;
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.agent-tooltip-body {` */
+.agent-tooltip-body {
+  /* [zh] 样式规则 `max-width: 480px;` */
+  max-width: 480px;
+  /* [zh] 样式规则 `max-height: 360px;` */
+  max-height: 360px;
+  /* [zh] 样式规则 `overflow: auto;` */
+  overflow: auto;
+  /* [zh] 样式规则 `white-space: pre-wrap;` */
+  white-space: pre-wrap;
+  /* [zh] 样式规则 `word-break: break-word;` */
+  word-break: break-word;
+  /* [zh] 样式规则 `line-height: 1.55;` */
+  line-height: 1.55;
+  /* [zh] 样式规则 `text-align: left;` */
+  text-align: left;
 /* [zh] 样式规则 `}` */
 }
 </style>
