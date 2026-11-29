@@ -18,6 +18,8 @@ public class UserBrowseHistory implements Serializable {
 
 	private Date browseTime;
 
+	private Integer browseCount;
+
 	public void setHistoryId(Long historyId){
 		this.historyId = historyId;
 	}
@@ -48,6 +50,14 @@ public class UserBrowseHistory implements Serializable {
 
 	public Date getBrowseTime(){
 		return this.browseTime;
+	}
+
+	public void setBrowseCount(Integer browseCount){
+		this.browseCount = browseCount;
+	}
+
+	public Integer getBrowseCount(){
+		return this.browseCount;
 	}
 
 }

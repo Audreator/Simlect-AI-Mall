@@ -49,6 +49,12 @@ class Settings(BaseSettings):
 
     memory_llm_timeout: int | None = None
 
+    # 用户画像提取模型（DeepSeek Flash）；留空依次回落 MEMORY_LLM_*、主 LLM_*
+    profile_llm_api_key: str = ""
+    profile_llm_base_url: str = ""
+    profile_llm_model: str = ""
+    profile_llm_timeout: int | None = None
+
     embedding_api_key: str = ""
     embedding_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     embedding_model: str = "text-embedding-v4"
