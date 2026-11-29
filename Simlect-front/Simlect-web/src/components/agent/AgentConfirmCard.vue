@@ -81,6 +81,13 @@
     <!-- [zh] 闭合标签 `</p>` -->
     </p>
 
+    <!-- [zh] 开始标签 `<div>` -->
+    <div v-if="payUrl && resultSuccess" class="pay-actions">
+      <!-- [zh] 开始标签 `<button>` -->
+      <button type="button" class="btn-confirm" @click="goPay">去支付</button>
+    <!-- [zh] 闭合标签 `</div>` -->
+    </div>
+
     <!-- [zh] 开始标签 `<footer>` -->
     <footer v-if="showActions" class="actions">
       <!-- [zh] 开始标签 `<button>` -->
@@ -101,9 +108,15 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
+import { useRouter } from 'vue-router';
 import { Ticket } from '@element-plus/icons-vue';
-import { agentApi } from '@/api/modules';
+import { agentApi, type AgentConfirmData } from '@/api/modules';
 import ProductImage from '@/components/common/ProductImage.vue';
+import {
+  saveCheckoutSelectedAddress,
+  saveCheckoutSession,
+  type CheckoutLineItem
+} from '@/utils/checkout';
 import { toast } from '@/utils/toast';
 
 export interface ActionConfirmDetailRow {
@@ -151,10 +164,33 @@ const CONFIRMED = 1;
 const CANCELLED = 2;
 const EXPIRED = 3;
 
+const router = useRouter();
 const loading = ref(false);
 const localStatus = ref<number | null>(null);
 const resultMessage = ref('');
 const resultSuccess = ref(false);
+const payUrl = ref('');
+
+const goPay = () => {
+  if (payUrl.value) router.push(payUrl.value);
+};
+
+const toCheckoutItems = (data: AgentConfirmData | null | undefined): CheckoutLineItem[] =>
+  (data?.items || [])
+    .map((item) => {
+      const raw = item as Record<string, any>;
+      return {
+        productId: String(raw.productId ?? ''),
+        productName: String(raw.productName ?? ''),
+        productCover: raw.cover ? String(raw.cover) : undefined,
+        propertyValueIds: String(raw.propertyValueIds ?? ''),
+        propertyValueIdHash: raw.propertyValueIdHash ? String(raw.propertyValueIdHash) : undefined,
+        propertyData: Array.isArray(raw.propertyData) ? raw.propertyData : undefined,
+        price: Number(raw.price ?? 0),
+        buyCount: Number(raw.buyCount ?? 1)
+      };
+    })
+    .filter((item) => item.productId && item.propertyValueIds);
 
 const effectiveStatus = computed(() => {
   const raw = localStatus.value ?? props.card.status ?? PENDING;
@@ -260,11 +296,26 @@ const onConfirm = async () => {
   loading.value = true;
   try {
     const res = await agentApi.confirmAction(props.card.token);
-    const data = res as { success?: boolean; resultMessage?: string; actionType?: string };
+    const data = res as {
+      success?: boolean;
+      resultMessage?: string;
+      actionType?: string;
+      data?: AgentConfirmData | null;
+    };
     resultSuccess.value = !!data?.success;
     resultMessage.value = data?.resultMessage || (data?.success ? '操作成功' : '操作失败');
     if (data?.success) {
       patchCard(CONFIRMED);
+      const detail = data.data || null;
+      const actionType = data.actionType || props.card.actionType;
+      if (actionType === 'PLACE_ORDER' && detail?.redirectUrl) {
+        payUrl.value = detail.redirectUrl;
+      } else if (actionType === 'CHECKOUT_HANDOFF') {
+        const items = toCheckoutItems(detail);
+        if (items.length) saveCheckoutSession(items, 0);
+        if (detail?.addressId) saveCheckoutSelectedAddress(String(detail.addressId));
+        router.push('/checkout');
+      }
       toast.success(resultMessage.value);
     } else {
       toast.error(resultMessage.value);
@@ -672,6 +723,17 @@ const onCancel = async () => {
   line-height: 1.4;
   /* [zh] 样式规则 `color: #b45309;` */
   color: #b45309;
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.pay-actions {` */
+.pay-actions {
+  /* [zh] 样式规则 `display: flex;` */
+  display: flex;
+  /* [zh] 样式规则 `justify-content: flex-end;` */
+  justify-content: flex-end;
+  /* [zh] 样式规则 `margin-bottom: 8px;` */
+  margin-bottom: 8px;
 /* [zh] 样式规则 `}` */
 }
 

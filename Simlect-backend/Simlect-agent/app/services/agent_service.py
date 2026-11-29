@@ -34,6 +34,7 @@ from app.services.product_snapshot_service import product_snapshot_service  # �
 from app.services.rate_limit_service import rate_limit_service  # Redis 滑动窗口限流（类比 Guava RateLimiter / Bucket4j）
 from app.services.redis_service import redis_service  # 咨询态、取消标记等 Redis 操作（类比 RedisTemplate）
 from app.services.sensitive_word_service import sensitive_word_service  # 敏感词替换（类比内容审核组件）
+from app.services import user_profile_service  # 用户画像会话前预热（失败不阻塞）
 from app.services.stream_service import stream_service  # 流式/错误推送到前端（类比 WebSocket 推送服务）
 from app.utils.product_consult import build_consult_card_message, parse_consult_card  # 商品咨询卡片 JSON 解析与重建
 
@@ -57,6 +58,7 @@ class AgentOrchestrator:
         message: str,  # 用户输入的原始消息正文（可能含商品卡片 JSON）
         from_product: bool = False,  # 是否从商品详情页入口发起（前端表单 fromProduct）
         consult_product_id: str | None = None,  # 商品页 URL 携带的 productId，可为空
+        client_type: str | None = None,  # 前端设备类型：pc / mobile，用于选择支付渠道
     ) -> dict:
         """
         接收用户消息的主入口。
@@ -65,6 +67,17 @@ class AgentOrchestrator:
         """
 
         settings = get_settings()  # 每次读取最新配置，开发环境热重载时无需重启进程
+
+        try:  # 会话前预热画像：失败只记日志，不阻塞聊天
+            await user_profile_service.prepare_session(user_id)
+        except Exception as e:
+            logger.warning("user_profile_prepare_session_failed", user_id=user_id, error=str(e))
+
+        if client_type:  # 记录设备类型，确认下单时据此选择 alipay_pc / alipay_wap
+            try:
+                await redis_service.save_client_type(user_id, client_type)
+            except Exception as e:
+                logger.warning("save_client_type_failed", user_id=user_id, error=str(e))
 
         if not await rate_limit_service.allow(user_id, "sendMessage", 1, 1):
             # 滑动窗口：1 秒内最多 1 次 sendMessage；超限则抛业务异常由路由层转 600 码

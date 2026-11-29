@@ -15,6 +15,9 @@ ACTION_LABELS = {
     "CONFIRM_RECEIPT": ("确认收货", "确认收货", "确认后将无法发起退款"),
     "PRODUCT_REVIEW": ("提交评价", "确认提交评价", "评价提交后不可修改"),
     "RECOMMENT": ("提交追评", "确认提交追评", "追评提交后不可修改"),
+    "PLACE_ORDER": ("下单", "确认下单", "确认后将创建订单并进入支付"),
+    "CHECKOUT_HANDOFF": ("去结算", "确认去结算", "将前往结算页确认地址与优惠"),
+    "SIGN_IN": ("签到", "确认签到", "每日仅可签到一次"),
 }
 
 from app.constants import ORDER_STATUS_NAMES
@@ -510,6 +513,15 @@ def _build_details(action_type: str, params: dict, summary: str | None) -> list[
     elif action_type == "RECOMMENT":
         content = params.get("reCommentContent", "")
         _add(details, "追评内容", content[:60] + "…" if len(content) > 60 else content)
+    elif action_type in ("PLACE_ORDER", "CHECKOUT_HANDOFF"):
+        _add(details, "商品", params.get("productName"))
+        _add(details, "规格", params.get("skuLabel"))
+        _add(details, "数量", f"{params.get('buyCount')} 件" if params.get("buyCount") else None)
+        _add(details, "单价", f"{params.get('price')} 元" if params.get("price") is not None else None)
+        _add(details, "总价", f"{params.get('orderAmount')} 元" if params.get("orderAmount") is not None else None)
+        _add(details, "收货地址", params.get("addressText") or params.get("addressId"))
+    elif action_type == "SIGN_IN":
+        _add(details, "签到", "每日签到")
     if not details and summary:
         _add(details, "操作摘要", summary)
     return details

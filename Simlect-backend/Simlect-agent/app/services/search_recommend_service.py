@@ -8,14 +8,38 @@ logger = structlog.get_logger()  # 日志记录器
 
 class SearchRecommendService:  # 搜索推荐服务 — 类似 Java @Service
 
-    async def load_recommend_products(self, user_id: str, limit: int = 8) -> list[dict]:  # 综合推荐：浏览品类优先，否则热销
+    async def load_recommend_products(
+        self, user_id: str, limit: int = 8, profile: dict | None = None
+    ) -> list[dict]:  # 综合推荐：画像品类 > 浏览品类 > 热销
 
         size = max(1, min(limit, 20))  # 限制 1~20 条
-        category_id = await self._resolve_category_from_browse(user_id)  # 从最近浏览推断品类
+        category_id = await self._resolve_category_from_profile(profile)  # 画像偏好品类优先
+        if not category_id:
+            category_id = await self._resolve_category_from_browse(user_id)  # 再回落到最近浏览
         products = await self._load_by_category(category_id, size)  # 同品类商品
         if products:
             return products
         return await self._load_hot_sale(size)  # 兜底热销
+
+    async def _resolve_category_from_profile(self, profile: dict | None) -> str | None:  # 画像偏好品类 -> categoryId
+
+        if not profile:
+            return None
+        prefs = profile.get("preferences") or {}
+        names = [str(x).strip().lower() for x in (prefs.get("categories") or []) if x]
+        if not names:
+            return None
+        try:
+            from app.services.product_search_query import load_search_dicts
+
+            _, categories = await load_search_dicts()
+            for name in names:
+                cid = categories.get(name)
+                if cid:
+                    return cid
+        except Exception as e:
+            logger.warning("profile_category_resolve_failed", error=str(e))
+        return None
 
     async def _resolve_category_from_browse(self, user_id: str) -> str | None:  # 解析用户最近浏览商品的品类 ID
 
