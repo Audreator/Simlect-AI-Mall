@@ -9,6 +9,10 @@ spring:
     timeout-per-shutdown-phase: 30s
   application:
     name: simlect-search
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 100MB
   cloud:
     openfeign:
       sentinel:
