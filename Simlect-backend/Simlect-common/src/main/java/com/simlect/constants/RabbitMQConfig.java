@@ -49,6 +49,12 @@ public class RabbitMQConfig {
     public static final String RAG_QUEUE = "rag.queue";
     // Rag死信队列
     public static final String RAG_DEAD_QUEUE = "rag.dead.queue";
+    // 文档知识库解析队列（与 FAQ/商品 RAG 队列隔离）
+    public static final String RAG_DOC_PARSE_QUEUE = "rag.document.parse.queue";
+    public static final String RAG_DOC_PARSE_DEAD_QUEUE = "rag.document.parse.dead.queue";
+    // 文档知识库分片向量化队列
+    public static final String RAG_KNOWLEDGE_VECTOR_QUEUE = "rag.knowledge.vector.queue";
+    public static final String RAG_KNOWLEDGE_VECTOR_DEAD_QUEUE = "rag.knowledge.vector.dead.queue";
     public static final String BROWSE_RECORD_QUEUE = "browse.record.queue";
 
     // 死信队列（超时未支付释放库存）
@@ -79,6 +85,10 @@ public class RabbitMQConfig {
     public static final String PAY_CONFIRM_DEAD_KEY = "pay.confirm.dead";
     public static final String RAG_QUEUE_KEY = "rag.queue";
     public static final String RAG_DEAD_QUEUE_KEY = "rag.dead.queue";
+    public static final String RAG_DOC_PARSE_KEY = "rag.document.parse";
+    public static final String RAG_DOC_PARSE_DEAD_KEY = "rag.document.parse.dead";
+    public static final String RAG_KNOWLEDGE_VECTOR_KEY = "rag.knowledge.vector";
+    public static final String RAG_KNOWLEDGE_VECTOR_DEAD_KEY = "rag.knowledge.vector.dead";
     public static final String BROWSE_RECORD_KEY = "browse.record";
 
     // 通知队列
@@ -294,6 +304,62 @@ public class RabbitMQConfig {
         return BindingBuilder.bind(ragDeadQueue())
                 .to(ragExchange())
                 .with(RAG_DEAD_QUEUE_KEY);
+    }
+
+    // ========== 文档知识库解析 ==========
+    @Bean
+    public Queue ragDocParseQueue() {
+        return QueueBuilder.durable(RAG_DOC_PARSE_QUEUE)
+                .withArgument("x-dead-letter-exchange", RAG_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", RAG_DOC_PARSE_DEAD_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding ragDocParseBinding() {
+        return BindingBuilder.bind(ragDocParseQueue())
+                .to(ragExchange())
+                .with(RAG_DOC_PARSE_KEY);
+    }
+
+    @Bean
+    public Queue ragDocParseDeadQueue() {
+        return QueueBuilder.durable(RAG_DOC_PARSE_DEAD_QUEUE).build();
+    }
+
+    @Bean
+    public Binding ragDocParseDeadBinding() {
+        return BindingBuilder.bind(ragDocParseDeadQueue())
+                .to(ragExchange())
+                .with(RAG_DOC_PARSE_DEAD_KEY);
+    }
+
+    // ========== 文档知识库分片向量化 ==========
+    @Bean
+    public Queue ragKnowledgeVectorQueue() {
+        return QueueBuilder.durable(RAG_KNOWLEDGE_VECTOR_QUEUE)
+                .withArgument("x-dead-letter-exchange", RAG_EXCHANGE)
+                .withArgument("x-dead-letter-routing-key", RAG_KNOWLEDGE_VECTOR_DEAD_KEY)
+                .build();
+    }
+
+    @Bean
+    public Binding ragKnowledgeVectorBinding() {
+        return BindingBuilder.bind(ragKnowledgeVectorQueue())
+                .to(ragExchange())
+                .with(RAG_KNOWLEDGE_VECTOR_KEY);
+    }
+
+    @Bean
+    public Queue ragKnowledgeVectorDeadQueue() {
+        return QueueBuilder.durable(RAG_KNOWLEDGE_VECTOR_DEAD_QUEUE).build();
+    }
+
+    @Bean
+    public Binding ragKnowledgeVectorDeadBinding() {
+        return BindingBuilder.bind(ragKnowledgeVectorDeadQueue())
+                .to(ragExchange())
+                .with(RAG_KNOWLEDGE_VECTOR_DEAD_KEY);
     }
 
     // ========== 通知队列 ==========

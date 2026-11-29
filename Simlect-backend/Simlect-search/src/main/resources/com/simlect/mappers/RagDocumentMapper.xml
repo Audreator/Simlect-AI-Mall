@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.simlect.mappers.RagDocumentMapper">
+
+    <sql id="base_column_list">
+        d.doc_id, d.batch_id, d.title, d.file_name, d.file_path, d.file_type, d.file_size,
+        d.page_count, d.checksum, d.status, d.chunk_count, d.error_message,
+        d.created_by, d.create_time, d.update_time
+    </sql>
+
+    <sql id="query_condition">
+        <where>
+            <if test="query.docId != null and query.docId != ''">
+                and d.doc_id = #{query.docId}
+            </if>
+            <if test="query.batchId != null and query.batchId != ''">
+                and d.batch_id = #{query.batchId}
+            </if>
+            <if test="query.checksum != null and query.checksum != ''">
+                and d.checksum = #{query.checksum}
+            </if>
+            <if test="query.status != null">
+                and d.status = #{query.status}
+            </if>
+            <if test="query.fileNameFuzzy != null and query.fileNameFuzzy != ''">
+                and d.file_name like concat('%', #{query.fileNameFuzzy}, '%')
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByDocId" resultType="com.simlect.entity.po.RagDocument">
+        select <include refid="base_column_list"/> from rag_document d where d.doc_id = #{docId}
+    </select>
+
+    <select id="selectByChecksum" resultType="com.simlect.entity.po.RagDocument">
+        select <include refid="base_column_list"/> from rag_document d
+        where d.checksum = #{checksum} order by d.create_time desc limit 1
+    </select>
+
+    <select id="selectList" resultType="com.simlect.entity.po.RagDocument">
+        select <include refid="base_column_list"/> from rag_document d
+        <include refid="query_condition"/>
+        <if test="query.orderBy != null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage != null">
+            limit #{query.simplePage.start}, #{query.simplePage.end}
+        </if>
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(1) from rag_document d
+        <include refid="query_condition"/>
+    </select>
+
+    <insert id="insert" parameterType="com.simlect.entity.po.RagDocument">
+        insert into rag_document
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.docId != null">doc_id,</if>
+            <if test="bean.batchId != null">batch_id,</if>
+            <if test="bean.title != null">title,</if>
+            <if test="bean.fileName != null">file_name,</if>
+            <if test="bean.filePath != null">file_path,</if>
+            <if test="bean.fileType != null">file_type,</if>
+            <if test="bean.fileSize != null">file_size,</if>
+            <if test="bean.pageCount != null">page_count,</if>
+            <if test="bean.checksum != null">checksum,</if>
+            <if test="bean.status != null">status,</if>
+            <if test="bean.chunkCount != null">chunk_count,</if>
+            <if test="bean.errorMessage != null">error_message,</if>
+            <if test="bean.createdBy != null">created_by,</if>
+            <if test="bean.createTime != null">create_time,</if>
+            <if test="bean.updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.docId != null">#{bean.docId},</if>
+            <if test="bean.batchId != null">#{bean.batchId},</if>
+            <if test="bean.title != null">#{bean.title},</if>
+            <if test="bean.fileName != null">#{bean.fileName},</if>
+            <if test="bean.filePath != null">#{bean.filePath},</if>
+            <if test="bean.fileType != null">#{bean.fileType},</if>
+            <if test="bean.fileSize != null">#{bean.fileSize},</if>
+            <if test="bean.pageCount != null">#{bean.pageCount},</if>
+            <if test="bean.checksum != null">#{bean.checksum},</if>
+            <if test="bean.status != null">#{bean.status},</if>
+            <if test="bean.chunkCount != null">#{bean.chunkCount},</if>
+            <if test="bean.errorMessage != null">#{bean.errorMessage},</if>
+            <if test="bean.createdBy != null">#{bean.createdBy},</if>
+            <if test="bean.createTime != null">#{bean.createTime},</if>
+            <if test="bean.updateTime != null">#{bean.updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateStatus">
+        update rag_document
+        set status = #{status},
+            error_message = #{errorMessage},
+            update_time = #{updateTime}
+        where doc_id = #{docId}
+    </update>
+
+    <update id="updateParsedResult">
+        update rag_document
+        set status = #{status},
+            chunk_count = #{chunkCount},
+            page_count = #{pageCount},
+            error_message = null,
+            update_time = #{updateTime}
+        where doc_id = #{docId}
+    </update>
+
+    <delete id="deleteByDocId">
+        delete from rag_document where doc_id = #{docId}
+    </delete>
+
+    <select id="countByBatchId" resultType="java.lang.Integer">
+        select count(1) from rag_document where batch_id = #{batchId}
+    </select>
+
+    <select id="countByBatchIdAndStatus" resultType="java.lang.Integer">
+        select count(1) from rag_document where batch_id = #{batchId} and status = #{status}
+    </select>
+
+</mapper>

@@ -71,6 +71,13 @@ const Api = {
     saveRagQuestion: "/rag/saveRagQuestion",
     delRagQuestion: "/rag/delRagQuestion",
 
+    ragDocumentUpload: "/rag/document/upload",
+    ragDocumentLoadBatches: "/rag/document/loadBatches",
+    ragDocumentLoadDocs: "/rag/document/loadDocs",
+    ragDocumentGetChunks: "/rag/document/getChunks",
+    ragDocumentRetry: "/rag/document/retry",
+    ragDocumentDelete: "/rag/document/delete",
+
     getTodayData: "/home/getTodayData",
     loadWeeklyStatisticsData: "/home/loadWeeklyStatisticsData",
     loadLessStockProduct: "/home/loadLessStockProduct",
