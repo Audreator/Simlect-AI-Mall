@@ -259,6 +259,31 @@ npm run build
 - 单问题聊天行为与现状一致。
 - 前端构建零 warning。
 
+## Playwright 纯前端测试
+
+共享脚手架已存在：`Simlect-front/Simlect-web/playwright.config.ts`、`e2e/fixtures.ts`、`e2e/smoke.spec.ts`。不要修改这些共享文件、`package.json` 或 `test:e2e` 脚本。
+
+新增 `Simlect-front/Simlect-web/e2e/agent-multi-result.spec.ts`：
+
+- `mockWebSession(page)` + `mockAgentHistory(page, [...])`，进入 `/ai-assistant`。
+- mock 一条 `bizType=multi_result`、assistantMessage 为 `MULTI_RESULT` JSON 的历史消息，blocks 含：
+  - 汇总文本
+  - 商品列表（2 个商品）
+  - 订单列表（1 个订单）
+- 断言复合卡片按 blocks 顺序渲染：文本、商品卡、订单卡都可见，JSON 原始串不显示。
+- 再 mock 一条空/损坏 MULTI_RESULT，断言降级为 intro 文本，不白屏。
+- 可选：用 `installFakeWebSocket` 模拟一条流式 `DONE` 消息，断言复合卡片在流结束后出现。
+- 纯前端 mock，不依赖后端；不要用 `**/api/**` 过宽路由。
+
+运行：
+
+```powershell
+cd Simlect-front\Simlect-web
+npm run test:e2e -- e2e/agent-multi-result.spec.ts
+```
+
+要求通过且无 pageerror。
+
 ## Git 与提交
 
 - 只在本分支/worktree 提交。

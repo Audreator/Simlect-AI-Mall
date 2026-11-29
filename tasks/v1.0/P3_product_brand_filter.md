@@ -195,6 +195,28 @@ npm run build
 - 回填脚本参数与幂等策略
 - 给 P4 的说明：ES 直接查询可用 `brand` 字段；RAG metadata 有 `brand/categoryId/minPrice/maxPrice`；待复核品牌为空
 
+## Playwright 纯前端测试
+
+共享脚手架已存在：`Simlect-front/Simlect-admin/playwright.config.ts`、`e2e/fixtures.ts`、`e2e/smoke.spec.ts`。不要修改这些共享文件、`package.json` 或 `test:e2e` 脚本。
+
+新增 `Simlect-front/Simlect-admin/e2e/brand-review.spec.ts`：
+
+- `mockAdminSession(page)` 后进入品牌复核页。
+- mock 待复核列表、通过、驳回接口。
+- 断言列表展示商品名/建议品牌/状态。
+- 点击通过/修改后通过，断言状态变化和成功提示；点击驳回，断言状态变化。
+- 可补一个商品编辑页品牌输入的前端用例（mock 商品详情/保存）。
+- 纯前端 mock，不依赖 Java/MySQL/Redis/ES。
+
+运行：
+
+```powershell
+cd Simlect-front\Simlect-admin
+npm run test:e2e -- e2e/brand-review.spec.ts
+```
+
+要求通过且无 pageerror。不要用 `**/api/**` 过宽路由。
+
 ## Git 与提交
 
 - 只在本分支/worktree 提交。

@@ -106,6 +106,29 @@ npm run build
 
 如项目有现成前端测试/检查命令，一并执行；没有则以构建为准。
 
+## Playwright 纯前端测试
+
+共享脚手架已存在：`Simlect-front/Simlect-admin/playwright.config.ts`、`e2e/fixtures.ts`、`e2e/smoke.spec.ts`。不要修改这些共享文件、`package.json` 或 `test:e2e` 脚本。
+
+新增 `Simlect-front/Simlect-admin/e2e/agent-message-detail.spec.ts`：
+
+- `mockAdminSession(page)` 后进入客服记录页。
+- mock `loadDataList` 返回一条长 AI 回复（>500 字，含 JSON bizData）。
+- hover AI 回复列，断言 tooltip 出现且包含完整文本。
+- 点击“详情”，断言弹窗展示完整 userMessage/assistantMessage/bizType/bizData。
+- 断言“复制全文”按钮存在；不要依赖系统剪贴板权限，若需要可 mock `navigator.clipboard`。
+- 用 `page.setViewportSize({ width: 390, height: 844 })` 打开移动端路由 `/m/more/agent`，mock 同一列表，断言详情可打开。
+- 纯前端 mock，不依赖后端。
+
+运行：
+
+```powershell
+cd Simlect-front\Simlect-admin
+npm run test:e2e -- e2e/agent-message-detail.spec.ts
+```
+
+要求通过且无 pageerror。不要用 `**/api/**` 过宽路由。
+
 ## Git 与提交
 
 - 只在本分支/worktree 提交。

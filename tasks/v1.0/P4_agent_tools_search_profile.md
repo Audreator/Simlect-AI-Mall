@@ -322,6 +322,29 @@ npm run build
 - 知识库回答带来源。
 - 现有退款/确认收货/评价/追评不受影响。
 
+## Playwright 纯前端测试
+
+共享脚手架已存在：`Simlect-front/Simlect-web/playwright.config.ts`、`e2e/fixtures.ts`、`e2e/smoke.spec.ts`。不要修改这些共享文件、`package.json` 或 `test:e2e` 脚本。
+
+新增 `Simlect-front/Simlect-web/e2e/agent-order-sign.spec.ts`：
+
+- `mockWebSession(page)` + `mockAgentHistory(page, [...])`，进入 `/ai-assistant`。
+- 用历史消息 mock 一张 `ACTION_CONFIRM` 下单确认卡（actionType=PLACE_ORDER，含商品/SKU/数量/地址详情）。
+- 断言卡片展示完整信息；点击确认前 mock `/api/agent/confirmAction` 返回 `{success:true,data:{payOrderId:'pay-1',redirectUrl:'/payment/pay-1'}}`。
+- 点击确认后断言出现“去支付”/跳转到 `/payment/pay-1`；mock 支付页所需 `getOrderInfo`/`getPayInfo`，避免真实后端。
+- 再加一张 `ACTION_CONFIRM` 签到卡（actionType=SIGN_IN），mock confirm 成功，断言成功文案。
+- 再 mock 一条商品搜索历史消息，断言 `AgentProductList` 渲染商品卡。
+- 纯前端 mock，不依赖 Gateway/Java/Agent/MySQL/Redis；不要用 `**/api/**` 过宽路由，避免拦截 `/src/api` 模块。
+
+运行：
+
+```powershell
+cd Simlect-front\Simlect-web
+npm run test:e2e -- e2e/agent-order-sign.spec.ts
+```
+
+要求通过且无 pageerror。
+
 ## Git 与提交
 
 - 只在本分支/worktree 提交。

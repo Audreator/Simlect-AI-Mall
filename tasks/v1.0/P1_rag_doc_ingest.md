@@ -229,6 +229,28 @@ npm run build
 - 测试覆盖解析器、分片、上传状态、删除、重试、MQ 消费。
 - 不修改测试以外无关文件。
 
+## Playwright 纯前端测试
+
+共享脚手架已存在：`Simlect-front/Simlect-admin/playwright.config.ts`、`e2e/fixtures.ts`、`e2e/smoke.spec.ts`。不要修改这些共享文件、`package.json` 或 `test:e2e` 脚本。
+
+新增 `Simlect-front/Simlect-admin/e2e/rag-document.spec.ts`：
+
+- `mockAdminSession(page)` 后进入 RAG 文档知识库页。
+- 用 `page.route` mock 上传、批次、文档、分片接口；不发真实请求。
+- 用 `setInputFiles` 上传一个临时 `.md` 文件（测试内创建或 `Buffer`），断言上传后批次/文档出现。
+- mock 文档状态从“解析中”到“完成”，断言状态/分片数/分片预览可见。
+- mock 失败文档，断言错误提示和重试按钮可用。
+- 不依赖 Java/MySQL/Redis/ES；纯前端。
+
+运行：
+
+```powershell
+cd Simlect-front\Simlect-admin
+npm run test:e2e -- e2e/rag-document.spec.ts
+```
+
+要求通过且无 pageerror。不要用 `**/api/**` 这种过宽路由，避免拦截 `/src/api` 模块。
+
 ## Git 与提交
 
 - 只在本分支/worktree 提交。

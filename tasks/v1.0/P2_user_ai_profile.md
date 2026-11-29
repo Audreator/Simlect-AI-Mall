@@ -217,6 +217,27 @@ npm run build
 - `user_profile_service` 的公开方法签名
 - 给 P4 的接入说明：在 `agent_service.send_message` 调 `prepare_session`，在 `context_builder.build_context_block` 注入 `get_profile_text`
 
+## Playwright 纯前端测试
+
+共享脚手架已存在：`Simlect-front/Simlect-admin/playwright.config.ts`、`e2e/fixtures.ts`、`e2e/smoke.spec.ts`。不要修改这些共享文件、`package.json` 或 `test:e2e` 脚本。
+
+新增 `Simlect-front/Simlect-admin/e2e/user-profile.spec.ts`：
+
+- `mockAdminSession(page)` 后进入用户管理页。
+- mock 用户列表、画像 get/refresh/clear 接口。
+- 点击“AI 画像”，断言抽屉展示 profile_text、JSON、更新时间。
+- 点击刷新，断言调用刷新接口并更新展示；点击清空，断言二次确认后清空。
+- 纯前端 mock，不依赖 Java/MySQL/Redis。
+
+运行：
+
+```powershell
+cd Simlect-front\Simlect-admin
+npm run test:e2e -- e2e/user-profile.spec.ts
+```
+
+要求通过且无 pageerror。不要用 `**/api/**` 过宽路由。
+
 ## Git 与提交
 
 - 只在本分支/worktree 提交。
