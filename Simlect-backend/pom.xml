@@ -282,6 +282,8 @@
             <includes>
               <include>**/*Test.java</include>
             </includes>
+            <!-- 预挂载 Mockito agent，避免 JDK 动态 agent 与 CDS 警告；@{argLine} 保留 JaCoCo 参数 -->
+            <argLine>@{argLine} -Xshare:off -javaagent:${settings.localRepository}/org/mockito/mockito-core/${mockito.version}/mockito-core-${mockito.version}.jar</argLine>
           </configuration>
         </plugin>
         <plugin>

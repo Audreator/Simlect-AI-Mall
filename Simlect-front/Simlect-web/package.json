@@ -20,7 +20,7 @@
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.21",
     "element-china-area-data": "^6.1.0",
-    "element-plus": "^2.14.0",
+    "element-plus": "^2.14.9",
     "js-md5": "^0.8.3",
     "markdown-it": "^14.2.0",
     "nprogress": "^0.2.0",

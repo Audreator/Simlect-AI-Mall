@@ -60,6 +60,7 @@ test('agent order confirm, sign confirm and product list render', async ({ page 
 
   await installFakeWebSocket(page);
   await mockWebSession(page);
+  await mockApi(page, '**/api/userMember/**', null);
 
   await mockAgentHistory(page, [
     {
