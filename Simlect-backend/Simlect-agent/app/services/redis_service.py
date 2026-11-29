@@ -13,10 +13,12 @@ from app.config.settings import get_settings  # import statement — redis_url �
 
 from app.constants import (  # import statement — Redis 键前缀与 TTL 常量
     CANCEL_FLAG_TTL,
+    CLIENT_TYPE_TTL,
     CONSULT_ACTIVE_TTL,
     CONSULT_PRODUCT_TTL,
     PENDING_ACTION_TTL,
     PENDING_MSG_TTL,
+    REDIS_AGENT_CLIENT_TYPE,
     REDIS_AGENT_CONSULT_ACTIVE,
     REDIS_AGENT_CONSULT_PRODUCT,
     REDIS_AGENT_PENDING_ACTION,
@@ -134,6 +136,18 @@ class RedisService:  # Redis 服务 — 类似 Java @Service RedisTemplate 封�
     async def get_prompt(self, prompt_key: str) -> str | None:  # 从 Redis 读取 Prompt 模板
 
         return await self.client.get(f"{REDIS_PROMPT}{prompt_key}")
+
+    async def save_client_type(self, user_id: str, client_type: str | None) -> None:  # 记录前端设备类型（pc/mobile）
+
+        if not user_id or not client_type:
+            return
+        value = "pc" if client_type.strip().lower() == "pc" else "mobile"  # 仅区分 PC 与其他
+        await self.client.setex(f"{REDIS_AGENT_CLIENT_TYPE}{user_id}", CLIENT_TYPE_TTL, value)
+
+    async def get_client_type(self, user_id: str) -> str | None:  # 读取前端设备类型
+
+        data = await self.client.get(f"{REDIS_AGENT_CLIENT_TYPE}{user_id}")
+        return data if data in ("pc", "mobile") else None
 
     async def save_pending_action(self, token: str, action: dict) -> None:  # 保存待确认操作
 

@@ -36,13 +36,18 @@ from app.constants import (  # import：从常量模块批量导入枚举/配置
     CONFIRM_RECEIPT_ORDER_STATUSES,  # 允许确认收货的订单状态集合（类似 Java Set<Integer>）
     ORDER_ITEM_STATUS_NORMAL,  # 订单项正常状态码（类似 Java 枚举 int 值）
     ORDER_STATUS_NAMES,  # 订单状态码 -> 中文名映射（类似 Map<Integer, String>）
+    PRODUCT_STATUS_ON_SALE,  # 在售状态
     REFUNDABLE_ORDER_STATUSES,  # 允许退款的订单状态集合
     REVIEWABLE_ORDER_STATUSES,  # 允许评价/追评的订单状态集合
 )
 
+from app.services.commerce_client import commerce_client  # 内部品牌/分类/库存/签到接口
 from app.services.java_internal_client import java_internal_client  # Java 内部 API 客户端单例（类似 @Autowired RestTemplate 封装）
 from app.services.order_service import order_service  # 订单领域服务（类似 Java OrderService）
 from app.services.pending_action_service import pending_action_service  # 待确认操作服务（Redis 存 act_xxx token，类似两阶段提交的「预提交」）
+from app.services.user_profile_client import user_profile_client  # 用户地址列表
+
+ORDER_MAX_BUY_COUNT_PER_SKU = 99  # 单 SKU 最大购买数（与 Java Constants 对齐）
 
 
 def _status_name(status: int | None) -> str:
@@ -466,6 +471,12 @@ async def tool_search_products(
     user_id: str,
     keyword: str,
     exclude_product_id: str | None = None,  # @Nullable：排除已咨询/已选商品 ID
+    min_price: float | None = None,
+    max_price: float | None = None,
+    brand: str | None = None,
+    category_id: str | None = None,
+    in_stock: bool | None = None,
+    sort: str | None = None,
 ) -> "ToolInvokeResult":
     """
     MCP 工具：搜索商品（只读，返回 ToolInvokeResult 含卡片 JSON）。
@@ -474,28 +485,57 @@ async def tool_search_products(
     返回 DTO 含 content（给 LLM）、assistant_cards（给前端）、bizData。
     与 PROPOSE_* 不同：本工具不创建 pending，直接读商品库/Java API。
     """
-    from app.services.product_service import product_service  # 延迟 import 避免循环依赖
+    from app.services.product_service import (  # 延迟 import 避免循环依赖
+        product_service,
+        resolve_search_constraints,
+    )
+    from app.services.product_search_query import SearchConstraints
     from app.services.redis_service import redis_service  # Redis：咨询上下文、会话状态
     from app.services.tool_invoke_result import ToolInvokeResult  # MCP 工具统一返回 DTO（类似 Java ResponseEntity<T>）
+    from app.services import user_profile_service
 
     consult = await redis_service.get_consult_product(user_id)  # 读取用户当前「咨询中」的商品（来自商品详情页）
 
     if not await redis_service.is_consult_active(user_id):  # 咨询会话未激活则忽略 consult
         consult = None
+
+    explicit = None
+    if any(
+        v is not None
+        for v in (min_price, max_price, brand, category_id, in_stock, sort)
+    ):  # LLM 显式传入的筛选参数优先
+        explicit = SearchConstraints(
+            min_price=float(min_price) if min_price is not None else None,
+            max_price=float(max_price) if max_price is not None else None,
+            brand=brand or None,
+            category_id=str(category_id) if category_id else None,
+            in_stock=bool(in_stock),
+            sort=sort if sort in ("sales", "priceAsc", "priceDesc") else None,
+            explicit=any(v is not None and v is not False for v in (min_price, max_price, brand, category_id, in_stock)),
+        )
+    constraints = await resolve_search_constraints(keyword, explicit)
+    try:  # 画像只做软排序，失败不影响搜索
+        profile = await user_profile_service.prepare_session(user_id)
+    except Exception:
+        profile = None
+
     assistant, biz_data, biz_type, products, source = await product_service.search_products(  # 解构五元组返回值
         user_id,
         keyword,
         user_text=keyword or "",  # 原始用户检索词
         consult_product=consult,  # 结合咨询上下文做排序/过滤
         exclude_product_id=exclude_product_id,
+        constraints=constraints,
+        profile=profile,
     )
+    from app.services.product_service import format_search_tool_message as _format  # 延迟 import 格式化函数
+
+    content = _format(keyword, consult, products, source, constraints)  # 生成给 LLM 的文本摘要
     if not products:  # 空结果
-        return ToolInvokeResult(content="【搜索结果】未找到相关商品。")
-    from app.services.product_service import format_search_tool_message  # 延迟 import 格式化函数
+        return ToolInvokeResult(content=content)
 
     names = [str(p.get("product_name") or p.get("productName") or "") for p in products]  # 列表推导：商品名 List
     ids = [str(p.get("product_id") or p.get("productId") or "") for p in products if p.get("product_id") or p.get("productId")]  # 有 ID 的才收集
-    content = format_search_tool_message(keyword, consult, products, source)  # 生成给 LLM 的文本摘要
     return ToolInvokeResult(  # 结构化结果：文本 + 卡片 + 业务元数据
         content=content,
         biz_type=biz_type,
@@ -546,3 +586,312 @@ async def tool_get_product_detail(user_id: str, product_id: str) -> str:
 
     _ = user_id  # 占位：签名保留 user_id 供 MCP 工具统一接口，当前实现未使用（类似 Java 接口方法未用到的参数）
     return await product_service.get_product_detail_text(product_id)  # 委托商品服务生成详情文案
+
+
+def _mask_phone(phone) -> str:
+    text = str(phone or "").strip()
+    if len(text) < 7:
+        return text
+    return f"{text[:3]}****{text[-4:]}"
+
+
+def _address_text(address: dict) -> str:
+    """展示用地址：收货人 + 脱敏手机号 + 地址。"""
+    return " ".join(
+        str(x).strip()
+        for x in (address.get("addressee"), _mask_phone(address.get("phone")), address.get("address"))
+        if x
+    )
+
+
+async def list_addresses(user_id: str) -> str:
+    """MCP 工具：查询当前用户收货地址（只读，默认地址优先）。"""
+    if not user_id:
+        return "【地址查询失败】用户ID不能为空"
+    try:
+        addresses = await user_profile_client.list_addresses(user_id)
+        if not addresses:
+            return "【地址查询】您还没有收货地址，请先在「我的-收货地址」中添加。"
+        lines = [f"【地址查询】共 {len(addresses)} 个地址："]
+        for index, address in enumerate(addresses[:10], start=1):
+            default = " [默认]" if str(address.get("default_type") or address.get("defaultType")) == "1" else ""
+            lines.append(
+                f"{index}.{default} {_address_text(address)}（addressId={address.get('address_id') or address.get('addressId')}）"
+            )
+        return "\n".join(lines)
+    except Exception as e:
+        logger.warning("mcp_tool_list_addresses_failed", error=str(e))
+        return "【地址查询失败】系统处理异常，请稍后重试"
+
+
+def _load_sku_context(detail: dict) -> tuple[list[dict], dict[str, tuple[str, str]]]:
+    skus = detail.get("skus") or []
+    property_values = detail.get("property_values") or detail.get("propertyValues") or []
+    pv_map: dict[str, tuple[str, str]] = {}
+    for pv in property_values:
+        if not isinstance(pv, dict):
+            continue
+        pid = pv.get("property_value_id") or pv.get("propertyValueId")
+        if pid:
+            pv_map[str(pid)] = (
+                str(pv.get("property_name") or pv.get("propertyName") or ""),
+                str(pv.get("property_value") or pv.get("propertyValue") or ""),
+            )
+    return skus, pv_map
+
+
+def _sku_labels(sku: dict, pv_map: dict[str, tuple[str, str]]) -> list[str]:
+    ids = [x for x in str(sku.get("property_value_ids") or sku.get("propertyValueIds") or "").split(",") if x]
+    labels = []
+    for pid in ids:
+        name, value = pv_map.get(pid, ("", ""))
+        labels.append(f"{name}:{value}" if name else value)
+    return labels
+
+
+def _sku_ids_set(sku: dict) -> set[str]:
+    return {
+        x.strip()
+        for x in str(sku.get("property_value_ids") or sku.get("propertyValueIds") or "").split(",")
+        if x.strip()
+    }
+
+
+def _sku_price(sku: dict) -> float | None:
+    value = sku.get("price")
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _find_sku(skus: list[dict], property_value_ids: str | None) -> dict | None:
+    if not property_value_ids:
+        return None
+    target = {x.strip() for x in str(property_value_ids).split(",") if x.strip()}
+    for sku in skus:
+        if _sku_ids_set(sku) == target:
+            return sku
+    return None
+
+
+async def resolve_sku(
+    user_id: str,
+    product_id: str,
+    selections: dict | None = None,
+    property_value_ids: str | None = None,
+) -> str:
+    """MCP 工具：把颜色/尺码等选择解析为 SKU（propertyValueIds/hash/price/stock）。"""
+    _ = user_id
+    if not product_id:
+        return "【SKU解析失败】请提供商品ID"
+    try:
+        detail = await java_internal_client.get_product_detail(str(product_id))
+        if not detail:
+            return "【SKU解析失败】商品不存在"
+        if detail.get("status") != PRODUCT_STATUS_ON_SALE:
+            return f"【SKU解析失败】商品已下架：{detail.get('product_name') or product_id}"
+        skus, pv_map = _load_sku_context(detail)
+        if not skus:
+            return "【SKU解析失败】该商品暂无可选规格"
+
+        matched = _find_sku(skus, property_value_ids)
+        if matched is None and selections:
+            name_index: dict[tuple[str, str], str] = {}
+            for pid, (name, value) in pv_map.items():
+                name_index[(name.lower(), value.lower())] = pid
+            desired: set[str] = set()
+            missing: list[str] = []
+            for name, value in selections.items():
+                pid = name_index.get((str(name).strip().lower(), str(value).strip().lower()))
+                if pid:
+                    desired.add(pid)
+                else:
+                    missing.append(f"{name}={value}")
+            if missing:
+                available = sorted({f"{n}:{v}" for n, v in pv_map.values() if n})
+                return (
+                    "【SKU解析失败】无法识别规格：" + "、".join(missing)
+                    + "\n可选规格：" + "、".join(available[:20])
+                )
+            candidates = [sku for sku in skus if desired <= _sku_ids_set(sku)]
+            exact = [sku for sku in candidates if _sku_ids_set(sku) == desired]
+            if len(exact) == 1:
+                matched = exact[0]
+            elif exact or candidates:
+                pool = exact or candidates
+                lines = ["【需要确认规格】找到多个匹配SKU："]
+                for index, sku in enumerate(pool[:8], start=1):
+                    lines.append(
+                        f"{index}. {' / '.join(_sku_labels(sku, pv_map))} "
+                        f"propertyValueIds={sku.get('property_value_ids') or sku.get('propertyValueIds')} "
+                        f"价格={_sku_price(sku)} 库存={sku.get('stock')}"
+                    )
+                return "\n".join(lines)
+
+        if matched is None:
+            lines = ["【需要确认规格】请选择具体规格后再下单："]
+            for index, sku in enumerate(skus[:8], start=1):
+                lines.append(
+                    f"{index}. {' / '.join(_sku_labels(sku, pv_map))} "
+                    f"propertyValueIds={sku.get('property_value_ids') or sku.get('propertyValueIds')} "
+                    f"价格={_sku_price(sku)} 库存={sku.get('stock')}"
+                )
+            return "\n".join(lines)
+
+        labels = " / ".join(_sku_labels(matched, pv_map))
+        return (
+            f"【SKU解析成功】商品：{detail.get('product_name') or product_id}；规格：{labels}；"
+            f"propertyValueIds={matched.get('property_value_ids') or matched.get('propertyValueIds')}；"
+            f"hash={matched.get('property_value_id_hash') or matched.get('propertyValueIdHash')}；"
+            f"价格={_sku_price(matched)}；库存={matched.get('stock')}。"
+            "下单时请把 propertyValueIds 原样传给 PROPOSE_PLACE_ORDER。"
+        )
+    except Exception as e:
+        logger.warning("mcp_tool_resolve_sku_failed", error=str(e))
+        return "【SKU解析失败】系统处理异常，请稍后重试"
+
+
+async def propose_place_order(
+    user_id: str,
+    product_id: str,
+    property_value_ids: str,
+    buy_count: int,
+    address_id: str | None = None,
+    prefer_checkout: bool = False,
+) -> str:
+    """MCP 工具：下单提案（有默认地址直接下单，否则结算跳转）。"""
+    if not user_id or not product_id:
+        return "【下单失败】缺少商品信息"
+    try:
+        detail = await java_internal_client.get_product_detail(str(product_id))
+        if not detail:
+            return "【下单失败】商品不存在"
+        if detail.get("status") != PRODUCT_STATUS_ON_SALE:
+            return f"【下单失败】商品已下架：{detail.get('product_name') or product_id}"
+        skus, pv_map = _load_sku_context(detail)
+        sku = _find_sku(skus, property_value_ids)
+        if not sku:
+            return "【下单失败】规格不存在，请先确认颜色/尺码等规格"
+        try:
+            count = int(buy_count)
+        except (TypeError, ValueError):
+            count = 0
+        if count < 1:
+            return "【下单失败】购买数量至少为 1"
+        if count > ORDER_MAX_BUY_COUNT_PER_SKU:
+            return f"【下单失败】单个规格最多购买 {ORDER_MAX_BUY_COUNT_PER_SKU} 件"
+        stock = int(sku.get("stock") or 0)
+        if stock < count:
+            return f"【下单失败】库存不足，当前可用库存 {stock} 件"
+
+        addresses = await user_profile_client.list_addresses(user_id)
+        chosen = None
+        if address_id:
+            chosen = next(
+                (
+                    a for a in addresses
+                    if str(a.get("address_id") or a.get("addressId")) == str(address_id)
+                ),
+                None,
+            )
+            if not chosen:
+                return "【下单失败】收货地址不存在或不属于当前用户"
+        if not chosen:
+            chosen = next(
+                (
+                    a for a in addresses
+                    if str(a.get("default_type") or a.get("defaultType")) == "1"
+                ),
+                None,
+            )
+
+        handoff = bool(prefer_checkout) or chosen is None
+        price = _sku_price(sku) or 0.0
+        amount = round(price * count, 2)
+        name = detail.get("product_name") or "商品"
+        labels = " / ".join(_sku_labels(sku, pv_map))
+        sku_pids = [x for x in str(sku.get("property_value_ids") or sku.get("propertyValueIds") or "").split(",") if x]
+        item = {
+            "productId": str(product_id),
+            "propertyValueIds": str(sku.get("property_value_ids") or sku.get("propertyValueIds") or ""),
+            "propertyValueIdHash": sku.get("property_value_id_hash") or sku.get("propertyValueIdHash"),
+            "buyCount": count,
+            "productName": name,
+            "cover": detail.get("cover"),
+            "price": price,
+            "propertyInfo": labels,
+            "propertyData": [
+                {"propertyName": pv_map[pid][0], "propertyValue": pv_map[pid][1]}
+                for pid in sku_pids
+                if pv_map.get(pid, ("", ""))[0]
+            ],
+        }
+        params = {
+            "productId": str(product_id),
+            "propertyValueIds": item["propertyValueIds"],
+            "propertyValueIdHash": item["propertyValueIdHash"],
+            "buyCount": count,
+            "price": price,
+            "productName": name,
+            "cover": detail.get("cover"),
+            "skuLabel": labels,
+            "orderAmount": amount,
+            "addressId": str(chosen.get("address_id") or chosen.get("addressId")) if chosen else None,
+            "addressText": _address_text(chosen) if chosen else None,
+            "orderItems": [item],
+        }
+        if handoff:
+            summary = f"去结算：{name}（{labels}）×{count}，合计 {amount} 元"
+            pending = await pending_action_service.create_pending(
+                "CHECKOUT_HANDOFF", user_id, params, summary
+            )
+            return _propose_reply("去结算", pending)
+        summary = (
+            f"下单：{name}（{labels}）×{count}，合计 {amount} 元，"
+            f"收货地址：{_address_text(chosen)}"
+        )
+        pending = await pending_action_service.create_pending("PLACE_ORDER", user_id, params, summary)
+        return _propose_reply("下单", pending)
+    except Exception as e:
+        logger.warning("mcp_tool_propose_place_order_failed", error=str(e))
+        return "【下单失败】系统处理异常，请稍后重试"
+
+
+async def query_sign_status(user_id: str, year_month: str | None = None) -> str:
+    """MCP 工具：查询签到状态（只读，不是签到）。"""
+    if not user_id:
+        return "【签到状态查询失败】用户ID不能为空"
+    try:
+        data = await commerce_client.get_sign_status(user_id, year_month)
+        if not data:
+            return "【签到状态】暂无签到记录。"
+        days = data.get("sign_days") or data.get("signDays") or []
+        today_signed = bool(data.get("today_signed") if "today_signed" in data else data.get("todaySigned"))
+        return (
+            f"【签到状态】{data.get('year_month') or data.get('yearMonth') or '本月'} "
+            f"已签到 {len(days)} 天，连续 {data.get('continuous_days') or data.get('continuousDays') or 0} 天，"
+            f"累计 {data.get('total_sign_days') or data.get('totalSignDays') or 0} 天，"
+            f"今日{'已签到' if today_signed else '未签到'}。"
+        )
+    except Exception as e:
+        logger.warning("mcp_tool_query_sign_status_failed", error=str(e))
+        return "【签到状态查询失败】系统处理异常，请稍后重试"
+
+
+async def propose_sign_in(user_id: str) -> str:
+    """MCP 工具：签到提案（已签到幂等提示，未签到生成确认卡）。"""
+    if not user_id:
+        return "【签到失败】用户ID不能为空"
+    try:
+        data = await commerce_client.get_sign_status(user_id)
+        today_signed = bool(data.get("today_signed") if data and "today_signed" in data else (data or {}).get("todaySigned"))
+        if today_signed:
+            return "今天已经签到过了，无需重复签到。"
+        pending = await pending_action_service.create_pending(
+            "SIGN_IN", user_id, {"date": datetime.now().strftime("%Y-%m-%d")}, "每日签到"
+        )
+        return _propose_reply("签到", pending)
+    except Exception as e:
+        logger.warning("mcp_tool_propose_sign_in_failed", error=str(e))
+        return "【签到失败】系统处理异常，请稍后重试"

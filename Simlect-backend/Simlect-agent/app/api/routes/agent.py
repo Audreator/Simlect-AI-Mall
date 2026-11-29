@@ -114,6 +114,7 @@ async def send_message(
     message: str = Form(...),  # 用户消息正文，必填（... 表示无默认值）
     fromProduct: str | None = Form(None),  # 是否从商品页进入，可选
     consultProductId: str | None = Form(None),  # 商品页携带的商品 ID，可选
+    clientType: str | None = Form(None),  # 前端设备类型 pc/mobile，用于支付渠道选择
     user: TokenUserInfo = Depends(require_login),  # 登录用户上下文
 ) -> ResponseVO:
     """发送用户消息；HTTP 立即返回 messageId，LLM 推理在后台异步进行。"""
@@ -123,6 +124,7 @@ async def send_message(
             message,  # 原始消息
             _form_bool(fromProduct),  # 表单 bool 规范化后再传给 Service
             consultProductId,  # 商品 ID 原样传递
+            clientType,  # pc/mobile
         )
         return success(data)  # 含 messageId 等字段，前端据此关联 WS 流
     except ValueError as e:
@@ -183,21 +185,23 @@ async def confirm_action(
             "actionType": None,  # 未识别到操作类型
             "success": False,  # 业务失败
             "resultMessage": "操作过于频繁，请稍后再试",
+            "data": None,
         })
     token = get_request_token(request) or user.token or ""  # 调 Java 时需要透传用户 token 做鉴权
 
-    async def executor(pending: dict) -> str:
+    async def executor(pending: dict):
         """pending_action_service 回调：真正执行已确认的写操作（类比 Strategy 函数式接口）。"""
-        return await action_execute_service.execute(pending, token)  # pending≈Map，含 actionType、参数等
+        return await action_execute_service.execute(pending, token)  # 返回 (结果文案, 业务数据)
 
     try:
-        action_type, ok, msg = await pending_action_service.confirm(
+        action_type, ok, msg, data = await pending_action_service.confirm(
             user.user_id, actionToken, executor  # 校验 token 后调用 executor
         )
         return success({
-            "actionType": action_type,  # 如 PLACE_ORDER、UPDATE_ADDRESS
+            "actionType": action_type,  # 如 PLACE_ORDER、SIGN_IN
             "success": ok,  # Java 侧是否执行成功
             "resultMessage": msg,  # 给用户看的结果文案
+            "data": data,  # 下单/结算/签到的附加数据
         })
     except ValueError as e:
         # token 过期、已执行、参数非法等业务错误仍返回 HTTP 200 + success:false
@@ -205,6 +209,7 @@ async def confirm_action(
             "actionType": None,
             "success": False,
             "resultMessage": str(e),  # 异常消息直接返回前端展示
+            "data": None,
         })
 
 

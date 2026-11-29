@@ -41,6 +41,10 @@ from app.services.tool_invoke_result import ToolInvokeResult, parse_tool_wire  #
 logger = structlog.get_logger()  # 获取本模块 logger 实例，后续 logger.info/warning/exception 都用它
 tool_guard = ToolGuardrail()  # 模块级护栏单例 — 全局共享一份，类似 Java @Component 无状态 Bean
 
+_LOCAL_TOOLS = frozenset(
+    {"LIST_ADDRESSES", "RESOLVE_SKU", "PROPOSE_PLACE_ORDER", "QUERY_SIGN_STATUS", "PROPOSE_SIGN_IN"}
+)
+
 
 class McpToolRouter:  # MCP 工具路由器 — 门面类，类比 Java @Service，对外只暴露 invoke 入口
     """Dispatches tools via Streamable HTTP MCP server (not in-process)."""
@@ -66,7 +70,10 @@ class McpToolRouter:  # MCP 工具路由器 — 门面类，类比 Java @Service
 
         try:  # try-except 包裹远程调用 — 网络/MCP 异常在此捕获，不向上抛给 LangGraph
             mcp_args = self._to_mcp_args(tool_name, raw)  # 把 Python 侧 snake_case 键转为 MCP schema 期望的 camelCase
-            text = await mcp_streamable_client.call_tool(tool_name, mcp_args)  # 异步 HTTP 调 MCP 进程 :7060，返回 Wire 字符串
+            if tool_name in _LOCAL_TOOLS:  # 新工具在 Agent 进程内执行，避免 MCP 进程版本漂移
+                text = await self._invoke_local(tool_name, mcp_args)
+            else:
+                text = await mcp_streamable_client.call_tool(tool_name, mcp_args)  # 异步 HTTP 调 MCP 进程 :7060，返回 Wire 字符串
             TOOL_CALL_TOTAL.labels(tool=tool_name, status="success").inc()  # 指标：远程调用成功
             result = parse_tool_wire(text)  # 解析 Wire 字符串 → ToolInvokeResult（可能含卡片 JSON）
             return await self._backfill_structured(tool_name, mcp_args, result)  # 必要时用本地逻辑回填/覆盖卡片
@@ -78,6 +85,36 @@ class McpToolRouter:  # MCP 工具路由器 — 门面类，类比 Java @Service
             logger.exception("mcp_tool_failed", tool=tool_name, error=str(e))  # exception 级别会附带完整堆栈
             TOOL_CALL_TOTAL.labels(tool=tool_name, status="error").inc()  # 指标：系统级错误
             return ToolInvokeResult(content="【操作失败】系统处理异常，请稍后重试")  # 通用失败文案，不暴露内部细节
+
+    async def _invoke_local(self, tool_name: str, args: dict) -> str:
+        """执行 Agent 进程内的新工具实现，返回与 MCP Wire 等价的文本。"""
+
+        from app.services import mcp_tools_service as tools
+
+        uid = str(args.get("userId") or "")
+        if tool_name == "LIST_ADDRESSES":
+            return await tools.list_addresses(uid)
+        if tool_name == "RESOLVE_SKU":
+            return await tools.resolve_sku(
+                uid,
+                str(args.get("productId") or ""),
+                args.get("selections"),
+                args.get("propertyValueIds"),
+            )
+        if tool_name == "PROPOSE_PLACE_ORDER":
+            return await tools.propose_place_order(
+                uid,
+                str(args.get("productId") or ""),
+                str(args.get("propertyValueIds") or ""),
+                int(args.get("buyCount") or 0),
+                args.get("addressId"),
+                bool(args.get("preferCheckout")),
+            )
+        if tool_name == "QUERY_SIGN_STATUS":
+            return await tools.query_sign_status(uid, args.get("yearMonth"))
+        if tool_name == "PROPOSE_SIGN_IN":
+            return await tools.propose_sign_in(uid)
+        return "【工具执行失败】未知工具"
 
     async def _backfill_structured(
         self,
@@ -95,6 +132,12 @@ class McpToolRouter:  # MCP 工具路由器 — 门面类，类比 Java @Service
                 str(mcp_args.get("userId") or ""),  # 用户 ID — get 可能返回 None，or "" 兜底空串
                 str(mcp_args.get("keyword") or ""),  # 搜索关键词 — 转 str 防止非字符串类型
                 mcp_args.get("excludeProductId"),  # 排除的商品 ID — 可为 None，本地函数自行处理
+                mcp_args.get("minPrice"),
+                mcp_args.get("maxPrice"),
+                mcp_args.get("brand"),
+                mcp_args.get("categoryId"),
+                mcp_args.get("inStock"),
+                mcp_args.get("sort"),
             )
             if local.assistant_cards or local.content:  # 本地结果有卡片或有效文本内容
                 if (result.content or "") != (local.content or ""):  # MCP 与本地文案不一致 — 记录差异便于排查
@@ -136,6 +179,17 @@ class McpToolRouter:  # MCP 工具路由器 — 门面类，类比 Java @Service
             ex = g("excludeProductId", "exclude_product_id")  # 排除商品 ID — 兼容两种键名
             if ex is not None:  # 有值才加入 — 避免向 MCP 传 null 导致 schema 校验失败
                 out["excludeProductId"] = ex
+            for key, aliases in (
+                ("minPrice", ("minPrice", "min_price")),
+                ("maxPrice", ("maxPrice", "max_price")),
+                ("brand", ("brand",)),
+                ("categoryId", ("categoryId", "category_id")),
+                ("inStock", ("inStock", "in_stock")),
+                ("sort", ("sort",)),
+            ):
+                value = g(*aliases)
+                if value is not None:
+                    out[key] = value
             return out  # 返回 SEARCH_PRODUCTS 专用参数 Map
 
         if tool_name == "QUERY_ORDERS":  # 订单查询工具参数映射
@@ -175,6 +229,42 @@ class McpToolRouter:  # MCP 工具路由器 — 门面类，类比 Java @Service
                 "orderId": g("orderId", "order_id"),  # 订单 ID
                 "reCommentContent": g("reCommentContent", "re_comment_content"),  # 追评正文
             }
+
+        if tool_name == "LIST_ADDRESSES":
+            return {"userId": uid}
+
+        if tool_name == "RESOLVE_SKU":
+            out = {
+                "userId": uid,
+                "productId": g("productId", "product_id"),
+            }
+            if g("selections") is not None:
+                out["selections"] = g("selections")
+            if g("propertyValueIds", "property_value_ids") is not None:
+                out["propertyValueIds"] = g("propertyValueIds", "property_value_ids")
+            return out
+
+        if tool_name == "PROPOSE_PLACE_ORDER":
+            out = {
+                "userId": uid,
+                "productId": g("productId", "product_id"),
+                "propertyValueIds": g("propertyValueIds", "property_value_ids"),
+                "buyCount": g("buyCount", "buy_count"),
+            }
+            if g("addressId", "address_id") is not None:
+                out["addressId"] = g("addressId", "address_id")
+            if g("preferCheckout", "prefer_checkout") is not None:
+                out["preferCheckout"] = g("preferCheckout", "prefer_checkout")
+            return out
+
+        if tool_name == "QUERY_SIGN_STATUS":
+            out = {"userId": uid}
+            if g("yearMonth", "year_month") is not None:
+                out["yearMonth"] = g("yearMonth", "year_month")
+            return out
+
+        if tool_name == "PROPOSE_SIGN_IN":
+            return {"userId": uid}
 
         return {"userId": uid}  # 未知工具 — 兜底只传 userId，由 MCP 侧决定是否够用
 

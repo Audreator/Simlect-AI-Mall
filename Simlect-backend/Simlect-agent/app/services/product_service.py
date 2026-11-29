@@ -9,11 +9,16 @@ from app.rag.retriever import rag_retriever  # import statement — RAG 检索�
 from app.rag.rrf import rrf_merge  # import statement — RRF 融合算法
 from app.services.java_internal_client import java_internal_client  # import statement — Java 商品 API
 from app.services.product_search_query import (  # import statement — 搜索词规范化与相关性过滤
+    SearchConstraints,
     filter_products_by_query_relevance,
+    load_category_names,
+    load_search_dicts,
     normalize_product_search_query,
+    parse_search_constraints,
+    parse_search_constraints_with_llm,
 )
 from app.services.search_recommend_service import search_recommend_service  # import statement — 品类/热销推荐
-from app.utils.biz_payload import build_product_payload, first_cover  # import statement — 商品卡片构造
+from app.utils.biz_payload import build_product_payload, first_cover, format_price_text  # import statement — 商品卡片构造
 
 logger = structlog.get_logger()
 
@@ -64,6 +69,136 @@ def derive_search_keyword(
     # 「我要吃零食」→「零食」，提升关键词/向量命中率
     return normalize_product_search_query(kw) or kw
 
+def _product_price_range(product: dict) -> tuple[float | None, float | None]:  # 读取商品价格区间
+
+    raw_min = product.get("min_price") if product.get("min_price") is not None else product.get("minPrice")
+    raw_max = product.get("max_price") if product.get("max_price") is not None else product.get("maxPrice")
+
+    def _num(value):
+        try:
+            return float(value)
+        except (TypeError, ValueError):
+            return None
+
+    low = _num(raw_min)
+    high = _num(raw_max)
+    if low is None and high is not None:
+        low = high
+    if high is None and low is not None:
+        high = low
+    return low, high
+
+
+def filter_products_by_constraints(
+    products: list[dict], constraints: SearchConstraints | None
+) -> list[dict]:  # 显式条件硬过滤（价格区间相交/品牌/分类）
+    if not constraints or not constraints.explicit:
+        return list(products)
+    out: list[dict] = []
+    for product in products:
+        low, high = _product_price_range(product)
+        if constraints.min_price is not None:
+            if high is None or high < constraints.min_price:
+                continue
+        if constraints.max_price is not None:
+            if low is None or low > constraints.max_price:
+                continue
+        if constraints.brand:
+            brand = str(product.get("brand") or "").strip().lower()
+            if brand != constraints.brand.strip().lower():
+                continue
+        if constraints.category_id:
+            cat = product.get("category_id") or product.get("categoryId")
+            if str(cat or "") != str(constraints.category_id):
+                continue
+        out.append(product)
+    return out
+
+
+async def filter_products_by_stock(
+    products: list[dict], constraints: SearchConstraints | None
+) -> list[dict]:  # 库存过滤；库存服务失败时不过滤并记录日志
+    if not constraints or not constraints.in_stock or not products:
+        return products
+    from app.services.commerce_client import commerce_client
+
+    ids = [str(p.get("product_id") or p.get("productId") or "") for p in products]
+    ids = [pid for pid in ids if pid]
+    try:
+        totals = await commerce_client.get_stock_totals(ids)
+    except Exception as e:
+        logger.warning("stock_filter_failed_skip", error=str(e))
+        return products
+    return [
+        p for p in products
+        if totals.get(str(p.get("product_id") or p.get("productId") or ""), 0) > 0
+    ]
+
+
+def sort_products(products: list[dict], sort: str | None) -> list[dict]:  # 显式排序：销量/价格升降
+    if not products or sort not in ("sales", "priceAsc", "priceDesc"):
+        return products
+    if sort == "sales":
+        return sorted(
+            products,
+            key=lambda p: float(p.get("total_sale") or p.get("sales") or 0),
+            reverse=True,
+        )
+    priced = [p for p in products if _product_price_range(p)[0] is not None]
+    unpriced = [p for p in products if _product_price_range(p)[0] is None]
+    priced.sort(key=lambda p: _product_price_range(p)[0] or 0, reverse=sort == "priceDesc")
+    return priced + unpriced
+
+
+def rank_products_by_profile(
+    products: list[dict],
+    profile: dict | None,
+    category_names: dict[str, str] | None = None,
+) -> list[dict]:  # 画像软排序：命中偏好品类/品牌/价格区间加分，不排除其他商品
+    if not products or not profile:
+        return products
+    prefs = profile.get("preferences") or {}
+    categories = {str(x).strip().lower() for x in (prefs.get("categories") or []) if x}
+    brands = {str(x).strip().lower() for x in (prefs.get("brands") or []) if x}
+    price_range = prefs.get("priceRange") or {}
+    min_price = price_range.get("min")
+    max_price = price_range.get("max")
+
+    def _score(product: dict) -> int:
+        score = 0
+        cat_id = str(product.get("category_id") or product.get("categoryId") or "")
+        cat_name = (category_names or {}).get(cat_id, "").strip().lower()
+        if cat_name and cat_name in categories:
+            score += 2
+        brand = str(product.get("brand") or "").strip().lower()
+        if brand and brand in brands:
+            score += 2
+        low, high = _product_price_range(product)
+        if low is not None and min_price is not None and max_price is not None:
+            if low <= float(max_price) and (high or low) >= float(min_price):
+                score += 1
+        return score
+
+    return sorted(products, key=_score, reverse=True)  # sorted 稳定，同分保持原顺序
+
+
+async def resolve_search_constraints(
+    text: str | None, constraints: SearchConstraints | None = None
+) -> SearchConstraints | None:  # 规则提取 + LLM 低置信兜底
+    if constraints is not None and (constraints.explicit or constraints.sort):
+        return constraints
+    raw = (text or "").strip()
+    if not raw:
+        return constraints
+    brand_dict, category_dict = await load_search_dicts()
+    parsed = parse_search_constraints(raw, brand_dict, category_dict)
+    if not parsed.explicit:
+        llm_constraints = await parse_search_constraints_with_llm(raw, brand_dict, category_dict)
+        if llm_constraints and llm_constraints.explicit:
+            return llm_constraints
+    return parsed
+
+
 class ProductService:  # 商品搜索服务 — 类似 Java @Service
 
     async def search_products(
@@ -73,6 +208,8 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
         user_text: str = "",
         consult_product: dict | None = None,
         exclude_product_id: str | None = None,
+        constraints: SearchConstraints | None = None,
+        profile: dict | None = None,
     ) -> tuple[str, str | None, str, list[dict], str]:  # 返回 (卡片JSON, bizData, bizType, 商品List, source)
 
         query = derive_search_keyword(keyword, consult_product)  # 推导搜索词
@@ -80,6 +217,16 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
             query = (keyword or "").strip()
         if is_vague_search_keyword(query):  # 仍模糊则再次推导
             query = derive_search_keyword(None, consult_product) or query
+
+        constraints = await resolve_search_constraints(user_text or keyword, constraints)
+        explicit = bool(constraints and constraints.explicit)
+        filters = constraints.filters() if constraints else None
+        has_filters = bool(
+            filters
+            and any(filters.get(k) is not None for k in ("min_price", "max_price", "brand", "category_id"))
+        )
+        if not has_filters:
+            filters = None
 
         biz_type = "product_search"  # 默认业务类型
         product_ids: list[str] = []  # List<String> 融合后的 ID
@@ -92,8 +239,8 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
             source = "category"
         elif query:  # 混合检索
 
-            keyword_ids = await rag_retriever.search_product_keyword_ids(query, PRODUCT_CANDIDATE_SIZE)  # ES 关键词
-            vector_ids = await rag_retriever.search_product_vector_ids(query, PRODUCT_CANDIDATE_SIZE)  # 向量
+            keyword_ids = await rag_retriever.search_product_keyword_ids(query, PRODUCT_CANDIDATE_SIZE, filters)  # ES 关键词
+            vector_ids = await rag_retriever.search_product_vector_ids(query, PRODUCT_CANDIDATE_SIZE, filters)  # 向量
             product_ids = rrf_merge(keyword_ids, vector_ids, PRODUCT_RESULT_SIZE)  # RRF 融合
             logger.info(
                 "hybrid_search",
@@ -129,6 +276,18 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
         if exclude_product_id:  # 排除指定商品 — 如找类似时排除当前咨询商品
             products = [p for p in products if str(p.get("product_id")) != str(exclude_product_id)]
 
+        if products:  # 显式条件硬过滤 + 库存过滤
+            before = len(products)
+            products = filter_products_by_constraints(products, constraints)
+            products = await filter_products_by_stock(products, constraints)
+            if len(products) != before:
+                logger.info(
+                    "search_constraints_filtered",
+                    before=before,
+                    after=len(products),
+                    explicit=explicit,
+                )
+
         similar_intent = _similar_intent(keyword, consult_product)  # 是否找类似商品意图
         if products and similar_intent and source == "hybrid":  # 类似意图但品类不匹配
             if not _products_match_consult_category(products, consult_product):
@@ -139,7 +298,7 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
                 products = []
                 source = "none"
 
-        if not products and consult_product and is_vague_search_keyword(keyword or user_text):  # 品类兜底
+        if not products and not explicit and consult_product and is_vague_search_keyword(keyword or user_text):  # 品类兜底
             category_id = consult_product.get("categoryId") or consult_product.get("category_id")
             if category_id:
                 logger.info("category_fallback", category_id=category_id)
@@ -149,18 +308,26 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
                 if products:
                     source = "category"
 
-        if not products and looks_like_browse_recommend(user_text):  # 浏览推荐兜底
-            products = await search_recommend_service.load_recommend_products(user_id, 8)
+        if not products and not explicit and looks_like_browse_recommend(user_text):  # 浏览推荐兜底
+            products = await search_recommend_service.load_recommend_products(user_id, 8, profile=profile)
             if products:
                 biz_type = "BROWSE_RECOMMEND"
                 source = "browse"
 
-        if not products:  # 热销兜底
+        if not products and not explicit:  # 热销兜底 — 显式条件未命中时不静默放宽
             logger.info("hot_sale_fallback", user_id=user_id)
             products = await search_recommend_service.load_hot_sale(8)
             if products:
                 biz_type = "product_search"
                 source = "hot_sale"
+
+        if products and constraints and constraints.sort:  # 显式排序优先
+            products = sort_products(products, constraints.sort)
+        if products and profile and not (constraints and constraints.sort):  # 画像只做软排序
+            try:
+                products = rank_products_by_profile(products, profile, await load_category_names())
+            except Exception as e:
+                logger.warning("profile_rank_failed", error=str(e))
 
         assistant, biz_data = build_product_payload(products)  # 构造前端卡片 JSON
         return assistant, biz_data, biz_type, products, source
@@ -230,11 +397,29 @@ def _products_match_consult_category(products: list[dict], consult: dict | None)
         return False
     return any(str(p.get("category_id") or "") == consult_cat for p in products)  # any 类似 Stream.anyMatch
 
+def _constraint_text(constraints: SearchConstraints | None) -> str:  # 描述显式筛选条件，供空结果提示
+    if not constraints:
+        return ""
+    parts: list[str] = []
+    if constraints.min_price is not None and constraints.max_price is not None:
+        parts.append(f"{format_price_text(constraints.min_price)}-{format_price_text(constraints.max_price)}元")
+    elif constraints.max_price is not None:
+        parts.append(f"{format_price_text(constraints.max_price)}元以下")
+    elif constraints.min_price is not None:
+        parts.append(f"{format_price_text(constraints.min_price)}元以上")
+    if constraints.brand:
+        parts.append(f"{constraints.brand}品牌")
+    if constraints.in_stock:
+        parts.append("有货")
+    return "、".join(parts)
+
+
 def format_search_tool_message(
     keyword: str,
     consult: dict | None,
     products: list[dict],
     source: str,
+    constraints: SearchConstraints | None = None,
 ) -> str:  # 格式化 SEARCH_PRODUCTS 工具返回文案
 
     from app.domain.intent.rules import looks_like_browse_recommend, looks_like_hot_sale_recommend  # 延迟 import
@@ -245,6 +430,13 @@ def format_search_tool_message(
     alternative_sources = {"browse", "hot_sale"}  # 兜底来源集合
     kw = (keyword or "").strip()
     kw_display = (normalize_product_search_query(kw) or kw)[:24] if kw else "你的需求"
+
+    if not products and constraints and constraints.explicit:  # 显式条件空结果：明确告知并建议放宽
+        condition = _constraint_text(constraints)
+        return (
+            f"【搜索结果】未找到符合{condition}的商品。\n"
+            "【建议】可以适当放宽价格或品牌条件，或换个关键词再试试。"
+        )
 
     if similar_intent and source in alternative_sources:  # 找类似但走了兜底
         return (

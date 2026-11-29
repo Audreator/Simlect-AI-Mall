@@ -18,6 +18,7 @@ from app.config.settings import get_settings  # 读取配置，类似 @Configura
 from app.memory.models import SessionMemory  # 会话记忆数据模型，类似 Session DTO
 from app.memory.token_estimator import estimate_text_tokens  # 估算文本 token 数
 from app.services.message_service import agent_message_service  # 消息服务单例，类似 @Autowired MessageService
+from app.services import user_profile_service  # 用户画像：只注入摘要文本
 from app.domain.intent.types import IntentKind  # 意图枚举，类似 enum IntentKind
 from app.services.prompt_service import build_agent_system_prompt  # 构建系统提示词
 from app.utils.biz_payload import format_price_text  # 价格展示文本（12.0→12）
@@ -138,7 +139,16 @@ def select_working_turns(
     return selected, oldest_id
 
 
-def build_context_block(memory: SessionMemory) -> str:
+async def _safe_profile_text(user_id: str) -> str:
+    """读取画像摘要；任何异常都降级为空串，绝不阻塞聊天。"""
+
+    try:
+        return await user_profile_service.get_profile_text(user_id)
+    except Exception:
+        return ""
+
+
+def build_context_block(memory: SessionMemory, profile_text: str | None = None) -> str:
     """
     把 SessionMemory 中的摘要与状态格式化为 Markdown 文本块。
 
@@ -217,6 +227,11 @@ def build_context_block(memory: SessionMemory) -> str:
         else:
             lines.append("上轮搜索结果: 无")
 
+    text = (profile_text or "").strip()
+    if text:  # 画像仅用于个性化，明确告知模型不可向用户泄露原文
+        lines.append("\n## 用户画像（仅供个性化，不泄露）")
+        lines.append(text[:800])
+
     return "\n".join(lines)  # 换行连接，类似 String.join("\n", lines)
 
 
@@ -267,7 +282,8 @@ class ContextBuilder:
             faq_text=faq_text,
             knowledge_text=knowledge_text,
         )
-        context_block = build_context_block(memory)  # 同步构建状态块
+        profile_text = await _safe_profile_text(user_id)  # 画像摘要（失败为空串）
+        context_block = build_context_block(memory, profile_text=profile_text)  # 同步构建状态块
 
         # 从 DB 加载历史轮次
         turns = await agent_message_service.load_turns_for_memory(user_id)
