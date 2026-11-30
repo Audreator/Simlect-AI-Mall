@@ -698,8 +698,8 @@ html[data-platform='desktop'] {
     }
 
     .hot-words {
-      justify-content: flex-start;
-      padding-left: 5px;
+      justify-content: center;
+      padding-left: 0;
 
       .hot-word {
         color: #666;
@@ -741,7 +741,7 @@ html[data-platform='desktop'] {
     }
 
     .search-row-inner {
-      grid-template-columns: auto minmax($pc-search-min-width, 630px) auto;
+      grid-template-columns: minmax(0, 1fr) minmax($pc-search-min-width, 630px) minmax(0, 1fr);
     }
   }
 

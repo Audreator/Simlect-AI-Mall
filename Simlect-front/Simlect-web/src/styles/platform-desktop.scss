@@ -178,7 +178,7 @@ html[data-platform='desktop'] {
   }
 
   .site-header.ignore .search-row-inner {
-    grid-template-columns: auto minmax($pc-search-min-width, 620px) auto;
+    grid-template-columns: minmax(0, 1fr) minmax($pc-search-min-width, 620px) minmax(0, 1fr);
   }
 
   .site-header.ignore .search-block {
