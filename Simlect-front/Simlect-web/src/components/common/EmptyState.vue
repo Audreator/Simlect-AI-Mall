@@ -81,13 +81,15 @@ const iconBoxSize = computed(() => (props.compact ? 56 : 76));
 </script>
 
 <style scoped lang="scss">
+@use '@/styles/variables' as *;
+
 .app-empty-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
-  background: #f5f5f5;
-  color: #b5b5b5;
+  background: $color-bg-subtle;
+  color: $color-text-muted;
 }
 
 .app-empty .app-empty-icon :deep(svg) {
