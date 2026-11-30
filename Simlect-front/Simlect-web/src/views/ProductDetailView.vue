@@ -273,7 +273,7 @@
           <p class="similar-price">¥{{ formatPrice(item.price ?? item.salePrice ?? item.minPrice) }}</p>
         </button>
       </div>
-      <p v-if="loadingMore" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loadingMore" variant="product" :count="2" grid />
       <p v-else-if="finished && similarProducts.length" class="load-tip">已展示全部推荐商品</p>
       <p v-else-if="!similarProducts.length && !loadingMore" class="similar-empty">暂无推荐</p>
     </section>
@@ -322,6 +322,7 @@ import { ArrowRight, Star, StarFilled } from '@element-plus/icons-vue';
 import AgentServiceEntry from '@/components/agent/AgentServiceEntry.vue';
 import LiquidGlassSurface from '@/components/common/LiquidGlassSurface.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import BrandMark from '@/components/common/BrandMark.vue';
 import CommentReportDialog from '@/components/business/CommentReportDialog.vue';

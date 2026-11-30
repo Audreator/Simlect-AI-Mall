@@ -25,7 +25,7 @@
             <AgentChatList />
             <AgentSendPanel />
           </div>
-          <div v-else class="pc-agent-float-loading" v-loading="true" />
+          <SkeletonList v-else variant="text" :count="3" class="pc-agent-float-skeleton" />
         </section>
       </div>
     </Transition>
@@ -39,6 +39,7 @@ import { agentComposerEmbeddedKey } from '@/composables/agentEmbed';
 import { ChatDotRound, Close } from '@element-plus/icons-vue';
 import AgentChatList from '@/views/agent/AgentChatList.vue';
 import AgentSendPanel from '@/views/agent/AgentSendPanel.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import { useAgentSession } from '@/composables/useAgentSession';
 import { usePcAgentPanelStore } from '@/stores/pcAgentPanel';
 

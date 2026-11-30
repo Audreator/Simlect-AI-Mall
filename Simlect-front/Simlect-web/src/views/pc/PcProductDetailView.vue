@@ -279,7 +279,7 @@
           </div>
         </button>
       </div>
-      <p v-if="loadingMore" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loadingMore" variant="product" :count="2" grid />
       <p v-else-if="finished && similarProducts.length" class="load-tip">已展示全部推荐商品</p>
     </section>
   </div>
@@ -302,6 +302,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { ArrowRight, Star, StarFilled } from '@element-plus/icons-vue';
 import AgentServiceEntry from '@/components/agent/AgentServiceEntry.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import CommentReportDialog from '@/components/business/CommentReportDialog.vue';
 import { useProductDetailPage } from '@/composables/useProductDetailPage';

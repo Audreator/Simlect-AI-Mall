@@ -33,7 +33,7 @@
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
       <!-- [zh] 开始标签 `<p>` -->
-      <p v-if="loading" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loading" variant="row" :count="2" />
       <!-- [zh] 开始标签 `<p>` -->
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
     <!-- [zh] 闭合标签 `</div>` -->
@@ -46,6 +46,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import UserCouponCard from '@/components/business/UserCouponCard.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import { usePageListCache } from '@/composables/usePageListCache';
 import { couponApi } from '@/api/modules';
 import { usePageRefresh } from '@/composables/pullRefresh';

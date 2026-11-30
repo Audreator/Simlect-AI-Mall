@@ -5,7 +5,7 @@
     <!-- [zh] 开始标签 `<h2>` -->
     <h2 class="page-title">支付记录</h2>
     <!-- [zh] 开始标签 `<div>` -->
-    <div v-if="loading && !list.length" class="loading-tip">加载中…</div>
+    <SkeletonList v-if="loading && !list.length" variant="row" :count="4" />
     <!-- [zh] 开始标签 `<div>` -->
     <div v-else-if="loadError && !list.length" class="load-error">
       <!-- [zh] 开始标签 `<p>` -->
@@ -69,6 +69,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue';
 import { payTradeApi } from '@/api/modules';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 
 const list = ref<any[]>([]);
 const loading = ref(false);

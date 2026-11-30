@@ -112,7 +112,7 @@
           <el-empty v-else description="暂无商品，稍后再来看看" />
         </el-skeleton>
         <div ref="feedSentinel" class="feed-sentinel">
-          <span v-if="feedLoading" class="feed-tip">加载中…</span>
+          <SkeletonList v-if="feedLoading" variant="product" :count="2" grid />
           <p v-else-if="feedLoadError" class="feed-error">
             <button type="button" class="feed-retry" @click="retryFeed">加载失败，点击重试</button>
           </p>
@@ -136,6 +136,7 @@ import {
   Ticket
 } from '@element-plus/icons-vue';
 import ProductCard from '@/components/business/ProductCard.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
 import AIGuideCard from '@/components/business/AIGuideCard.vue';
 import HomeFeatureCards from '@/components/business/HomeFeatureCards.vue';

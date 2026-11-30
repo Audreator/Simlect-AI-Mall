@@ -61,7 +61,7 @@
       />
       <el-empty v-if="!list.length && !loading" description="暂无优惠券" class="list-empty" />
       <div ref="sentinelRef" class="load-sentinel" />
-      <p v-if="loading" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loading" variant="row" :count="2" />
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
     </div>
   </div>
@@ -71,6 +71,7 @@
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { InfoFilled, Search } from '@element-plus/icons-vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import CouponCard from '@/components/business/CouponCard.vue';
 import { usePageListCache } from '@/composables/usePageListCache';
 import { couponApi } from '@/api/modules';

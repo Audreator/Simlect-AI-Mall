@@ -113,7 +113,7 @@
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
       <!-- [zh] 开始标签 `<p>` -->
-      <p v-if="loading" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loading" variant="row" :count="2" />
       <!-- [zh] 开始标签 `<p>` -->
       <p v-else-if="finished && rawList.length" class="load-tip muted">没有更多了</p>
     <!-- [zh] 闭合标签 `</div>` -->
@@ -131,6 +131,7 @@ import { useAuthStore } from '@/stores/auth';
 import { commentApi, userMemberApi } from '@/api/modules';
 import { usePageRefresh } from '@/composables/pullRefresh';
 import UserAvatar from '@/components/common/UserAvatar.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
 import CommentReportDialog from '@/components/business/CommentReportDialog.vue';
 import { usePageListCache } from '@/composables/usePageListCache';
