@@ -20,4 +20,4 @@ npm install
 npm run dev
 ```
 
-开发环境 API 指向 Gateway `http://localhost:8080`（见 `.env.development`）。
+开发环境默认代理到 http://localhost:8080，`/api/agent` 和 `/ws` 默认代理到 7050。可以用 `VITE_API_PROXY_TARGET`、`VITE_AGENT_PROXY_TARGET`、`VITE_WS_PROXY_TARGET` 修改，具体见 `vite.config.ts`。

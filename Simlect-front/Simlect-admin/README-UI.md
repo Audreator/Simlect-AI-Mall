@@ -18,4 +18,4 @@ npm install
 npm run dev
 ```
 
-开发环境默认代理到 Gateway `http://localhost:8080`（见 `.env.development`）。
+开发环境默认代理到 http://localhost:8080，`/admin-api` 直接转发，`/api` 重写到 `/admin-api`，`/ws` 转发到 7050。配置在 `vite.config.js`。
