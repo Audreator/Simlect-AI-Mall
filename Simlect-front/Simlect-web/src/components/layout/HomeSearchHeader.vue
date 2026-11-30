@@ -6,7 +6,22 @@
     <div class="home-search-header__row">
       <!-- [zh] 开始标签 `<div>` -->
       <div class="search-bar">
-        <!-- [zh] 开始标签 `<button>` -->
+        <el-select
+          v-model="searchCategoryId"
+          placeholder="全部分类"
+          class="search-category"
+          popper-class="search-category-popper"
+          :teleported="true"
+        >
+          <el-option label="全部分类" value="" />
+          <el-option
+            v-for="c in categoryList"
+            :key="c.categoryId"
+            :label="c.categoryName"
+            :value="c.categoryId"
+          />
+        </el-select>
+        <span class="search-divider" />
         <button type="button" class="search-field" @click="goSearchPortal">
           <!-- [zh] 开始标签 `<el-icon>` -->
           <el-icon class="search-icon" :size="19"><Search /></el-icon>
@@ -53,11 +68,15 @@
 <script setup lang="ts">
 import LiquidGlassSurface from '@/components/common/LiquidGlassSurface.vue';
 import CategoryNavCard from '@/components/business/CategoryNavCard.vue';
+import { onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { Bell, ChatDotRound, Search } from '@element-plus/icons-vue';
 import { useOpenAgent } from '@/composables/useOpenAgent';
 import { useUnreadCount } from '@/composables/useUnreadCount';
 import { useAuthStore } from '@/stores/auth';
+import { useSearchStore } from '@/stores/search';
+import { productApi } from '@/api/modules';
+import { flattenCategoryOptions, normalizeCategoryTree } from '@/utils/category';
 
 withDefaults(
   defineProps<{
@@ -69,11 +88,26 @@ withDefaults(
 const router = useRouter();
 const { openAgent } = useOpenAgent();
 const authStore = useAuthStore();
+const searchStore = useSearchStore();
 const { unreadCount } = useUnreadCount();
+const searchCategoryId = ref('');
+const categoryList = ref<any[]>([]);
 
-const goSearchPortal = () => router.push('/search-portal');
+const goSearchPortal = () => {
+  searchStore.setSearch({ keyWords: '', categoryId: searchCategoryId.value || '' });
+  router.push('/search-portal');
+};
 const goNotifications = () => router.push('/notifications');
 const goAgent = () => openAgent();
+
+onMounted(async () => {
+  try {
+    const cats = await productApi.loadCategory();
+    categoryList.value = flattenCategoryOptions(normalizeCategoryTree(cats || []), 'child');
+  } catch {
+    categoryList.value = [];
+  }
+});
 </script>
 
 /* [zh] 样式声明 */
@@ -144,33 +178,20 @@ const goAgent = () => openAgent();
   flex: 1;
   /* [zh] 样式规则 `min-width: 0;` */
   min-width: 0;
-/* [zh] 样式规则 `}` */
-}
-
-/* [zh] 样式规则 `.search-field {` */
-.search-field {
-  /* [zh] 样式规则 `width: 100%;` */
-  width: 100%;
   /* [zh] 样式规则 `display: flex;` */
   display: flex;
   /* [zh] 样式规则 `align-items: center;` */
   align-items: center;
-  /* [zh] 样式规则 `gap: 10px;` */
-  gap: 10px;
   /* [zh] 样式规则 `height: 42px;` */
   height: 42px;
-  /* [zh] 样式规则 `padding: 0 16px;` */
-  padding: 0 16px;
   /* [zh] 样式规则 `border: 1px solid rgba(120, 120, 128, 0.` */
   border: 1px solid rgba(120, 120, 128, 0.12);
   /* [zh] 样式规则 `border-radius: 14px;` */
   border-radius: 14px;
   /* [zh] 样式规则 `background: rgba(255, 255, 255, 0.55);` */
   background: rgba(255, 255, 255, 0.55);
-  /* [zh] 样式规则 `cursor: pointer;` */
-  cursor: pointer;
-  /* [zh] 样式规则 `text-align: left;` */
-  text-align: left;
+  /* [zh] 样式规则 `overflow: hidden;` */
+  overflow: hidden;
   /* [zh] 样式规则 `transition: background 0.2s ease, border` */
   transition: background 0.2s ease, border-color 0.2s ease;
 
@@ -182,6 +203,90 @@ const goAgent = () => openAgent();
     border-color: rgba(120, 120, 128, 0.18);
   /* [zh] 样式规则 `}` */
   }
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.search-category {` */
+.search-category {
+  /* [zh] 样式规则 `width: 96px;` */
+  width: 96px;
+  /* [zh] 样式规则 `flex-shrink: 0;` */
+  flex-shrink: 0;
+
+  /* [zh] 样式规则 `:deep(.el-select__wrapper) {` */
+  :deep(.el-select__wrapper) {
+    /* [zh] 样式规则 `height: 40px;` */
+    height: 40px;
+    /* [zh] 样式规则 `min-height: 40px;` */
+    min-height: 40px;
+    /* [zh] 样式规则 `padding: 0 6px 0 10px;` */
+    padding: 0 6px 0 10px;
+    /* [zh] 样式规则 `border-radius: 0;` */
+    border-radius: 0;
+    /* [zh] 样式规则 `background: transparent;` */
+    background: transparent;
+    /* [zh] 样式规则 `box-shadow: none !important;` */
+    box-shadow: none !important;
+  /* [zh] 样式规则 `}` */
+  }
+
+  /* [zh] 样式规则 `:deep(.el-select__selected-item),` */
+  :deep(.el-select__selected-item),
+  /* [zh] 样式规则 `:deep(.el-select__placeholder) {` */
+  :deep(.el-select__placeholder) {
+    /* [zh] 样式规则 `font-size: 13px;` */
+    font-size: 13px;
+    /* [zh] 样式规则 `color: $color-text-body;` */
+    color: $color-text-body;
+  /* [zh] 样式规则 `}` */
+  }
+
+  /* [zh] 样式规则 `:deep(.el-select__suffix) {` */
+  :deep(.el-select__suffix) {
+    /* [zh] 样式规则 `color: $color-text-muted;` */
+    color: $color-text-muted;
+  /* [zh] 样式规则 `}` */
+  }
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.search-divider {` */
+.search-divider {
+  /* [zh] 样式规则 `width: 1px;` */
+  width: 1px;
+  /* [zh] 样式规则 `height: 18px;` */
+  height: 18px;
+  /* [zh] 样式规则 `flex-shrink: 0;` */
+  flex-shrink: 0;
+  /* [zh] 样式规则 `background: rgba(0, 0, 0, 0.08);` */
+  background: rgba(0, 0, 0, 0.08);
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.search-field {` */
+.search-field {
+  /* [zh] 样式规则 `flex: 1;` */
+  flex: 1;
+  /* [zh] 样式规则 `min-width: 0;` */
+  min-width: 0;
+  /* [zh] 样式规则 `display: flex;` */
+  display: flex;
+  /* [zh] 样式规则 `align-items: center;` */
+  align-items: center;
+  /* [zh] 样式规则 `gap: 8px;` */
+  gap: 8px;
+  /* [zh] 样式规则 `height: 100%;` */
+  height: 100%;
+  /* [zh] 样式规则 `padding: 0 12px;` */
+  padding: 0 12px;
+  /* [zh] 样式规则 `border: none;` */
+  border: none;
+  /* [zh] 样式规则 `background: transparent;` */
+  background: transparent;
+  /* [zh] 样式规则 `cursor: pointer;` */
+  cursor: pointer;
+  /* [zh] 样式规则 `text-align: left;` */
+  text-align: left;
 
   /* [zh] 样式规则 `.search-icon {` */
   .search-icon {
@@ -196,8 +301,8 @@ const goAgent = () => openAgent();
   .placeholder {
     /* [zh] 样式规则 `flex: 1;` */
     flex: 1;
-    /* [zh] 样式规则 `font-size: 15px;` */
-    font-size: 15px;
+    /* [zh] 样式规则 `font-size: 14px;` */
+    font-size: 14px;
     /* [zh] 样式规则 `color: $color-text-muted;` */
     color: $color-text-muted;
     /* [zh] 样式规则 `overflow: hidden;` */
