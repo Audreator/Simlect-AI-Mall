@@ -470,7 +470,7 @@ onMounted(async () => {
     /* [zh] 样式规则 `display: grid;` */
     display: grid;
     /* [zh] 样式规则 `grid-template-columns: auto minmax($pc-s` */
-    grid-template-columns: auto minmax($pc-search-min-width, 620px) auto;
+    grid-template-columns: minmax(0, 1fr) minmax($pc-search-min-width, 620px) minmax(0, 1fr);
     /* [zh] 样式规则 `align-items: center;` */
     align-items: center;
     /* [zh] 样式规则 `column-gap: 16px;` */
