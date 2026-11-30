@@ -92,6 +92,10 @@ const iconBoxSize = computed(() => (props.compact ? 56 : 76));
   color: $color-text-muted;
 }
 
+.app-empty :deep(.el-empty__image) {
+  opacity: 1;
+}
+
 .app-empty .app-empty-icon :deep(svg) {
   width: 1em;
   height: 1em;

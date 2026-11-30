@@ -38,7 +38,7 @@
     </div>
 
     <div v-if="loading" class="profile-loading">加载中...</div>
-    <el-empty v-else-if="!profile" description="暂无 AI 画像">
+    <el-empty v-else-if="!profile" description="暂无 AI 画像" class="ai-profile-empty">
       <template #image>
         <span class="ai-profile-empty-icon">AI</span>
       </template>
@@ -182,6 +182,10 @@ watch(
   padding: 24px 0;
   text-align: center;
   color: #909399;
+}
+
+.ai-profile-empty :deep(.el-empty__image) {
+  opacity: 1;
 }
 
 .ai-profile-empty-icon {
