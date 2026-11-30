@@ -135,7 +135,6 @@ import { productApi, searchApi } from '@/api/modules';
 import { useAuthStore } from '@/stores/auth';
 import { pickProductCover, resolveImageUrl } from '@/utils/image';
 import { flattenCategoryOptions, normalizeCategoryTree } from '@/utils/category';
-import { DEFAULT_HOT_SEARCH_WORDS } from '@/constants/searchHotWords';
 
 const router = useRouter();
 const searchStore = useSearchStore();
@@ -206,9 +205,9 @@ const coverOf = (p: Record<string, unknown>) =>
 onMounted(async () => {
   try {
     const hot = await searchApi.loadHotKeywords();
-    hotWords.value = Array.isArray(hot) && hot.length ? hot : [...DEFAULT_HOT_SEARCH_WORDS];
+    hotWords.value = Array.isArray(hot) ? hot : [];
   } catch {
-    hotWords.value = [...DEFAULT_HOT_SEARCH_WORDS];
+    hotWords.value = [];
   }
   await refreshRecent();
   if (authStore.isLoggedIn) {
