@@ -63,11 +63,14 @@ public class StructureChunker {
 
     private List<ChunkDraft> chunkSection(String prefix, String body, DocumentSection section) {
         List<ChunkDraft> drafts = new ArrayList<>();
-        if (encoding.countTokens(body) <= maxTokens) {
+        // 标题前缀也属于分片内容，必须从 maxTokens 预算中扣除，避免最终分片超过上限
+        int prefixTokens = prefix.isEmpty() ? 0 : encoding.countTokens(prefix + "\n\n");
+        int budget = Math.max(1, maxTokens - prefixTokens);
+        if (encoding.countTokens(body) <= budget) {
             drafts.add(buildDraft(prefix, body, section));
             return drafts;
         }
-        List<Unit> units = splitUnits(body);
+        List<Unit> units = splitUnits(body, budget);
         int total = units.size();
         int start = 0;
         while (start < total) {
@@ -76,10 +79,10 @@ public class StructureChunker {
             StringBuilder buffer = new StringBuilder();
             while (index < total) {
                 Unit unit = units.get(index);
-                if (tokens > 0 && tokens + unit.tokens() > maxTokens) {
+                if (tokens > 0 && tokens + unit.tokens() > budget) {
                     break;
                 }
-                if (tokens == 0 && unit.tokens() > maxTokens) {
+                if (tokens == 0 && unit.tokens() > budget) {
                     break;
                 }
                 if (buffer.length() > 0) {
@@ -91,7 +94,7 @@ public class StructureChunker {
             }
             if (index == start) {
                 // 单个段落/句子超过窗口：按 token 硬切
-                drafts.addAll(hardSplit(prefix, units.get(start).text(), section));
+                drafts.addAll(hardSplit(prefix, units.get(start).text(), section, budget));
                 start++;
                 continue;
             }
@@ -123,13 +126,14 @@ public class StructureChunker {
         return drafts;
     }
 
-    private List<ChunkDraft> hardSplit(String prefix, String text, DocumentSection section) {
+    private List<ChunkDraft> hardSplit(String prefix, String text, DocumentSection section, int budget) {
         List<ChunkDraft> drafts = new ArrayList<>();
         IntArrayList tokens = encoding.encode(text);
         int total = tokens.size();
+        int overlap = Math.min(overlapTokens, Math.max(0, budget - 1));
         int start = 0;
         while (start < total) {
-            int end = Math.min(start + maxTokens, total);
+            int end = Math.min(start + budget, total);
             IntArrayList slice = new IntArrayList(end - start);
             for (int i = start; i < end; i++) {
                 slice.add(tokens.get(i));
@@ -138,19 +142,19 @@ public class StructureChunker {
             if (end >= total) {
                 break;
             }
-            start = Math.max(end - overlapTokens, start + 1);
+            start = Math.max(end - overlap, start + 1);
         }
         return drafts;
     }
 
-    private List<Unit> splitUnits(String body) {
+    private List<Unit> splitUnits(String body, int budget) {
         List<Unit> units = new ArrayList<>();
         for (String line : body.split("\n")) {
             String trimmed = line.trim();
             if (trimmed.isEmpty()) {
                 continue;
             }
-            if (encoding.countTokens(trimmed) <= maxTokens) {
+            if (encoding.countTokens(trimmed) <= budget) {
                 units.add(new Unit(trimmed, encoding.countTokens(trimmed)));
                 continue;
             }

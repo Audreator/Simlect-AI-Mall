@@ -48,6 +48,21 @@ class StructureChunkerTest {
     }
 
     @Test
+    void headingPrefixCountsTowardMaxTokens() {
+        StructureChunker chunker = new StructureChunker(60, 10, 10, 2000);
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < 120; i++) {
+            text.append("用于验证标题前缀计入分片上限的测试文本。");
+        }
+
+        List<ChunkDraft> chunks = chunker.chunk(
+                List.of(new DocumentSection("很长的标题 > 很长的子标题", text.toString(), null, null)));
+
+        assertTrue(chunks.size() > 1);
+        chunks.forEach(chunk -> assertTrue(chunk.tokenCount() <= 60));
+    }
+
+    @Test
     void oversizedSingleUnitIsHardSplit() {
         StructureChunker chunker = new StructureChunker(20, 5, 5, 2000);
         StringBuilder text = new StringBuilder();
