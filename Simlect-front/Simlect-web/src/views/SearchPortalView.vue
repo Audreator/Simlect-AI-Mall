@@ -6,6 +6,22 @@
     <header class="simlect-search-sticky">
       <!-- [zh] 开始标签 `<div>` -->
       <div class="simlect-search-box">
+        <!-- [zh] 开始标签 `<el-select>` -->
+        <el-select
+          v-model="categoryId"
+          placeholder="全部分类"
+          class="category-select"
+          popper-class="search-category-popper"
+          :teleported="true"
+        >
+          <el-option label="全部分类" value="" />
+          <el-option
+            v-for="c in categoryList"
+            :key="c.categoryId"
+            :label="c.categoryName"
+            :value="c.categoryId"
+          />
+        </el-select>
         <!-- [zh] 开始标签 `<el-input>` -->
         <el-input
           ref="inputRef"
@@ -115,15 +131,18 @@ import { RouterLink, useRouter } from 'vue-router';
 import { Close, Search } from '@element-plus/icons-vue';
 import { confirmAction } from '@/utils/confirm';
 import { useSearchStore } from '@/stores/search';
-import { searchApi } from '@/api/modules';
+import { productApi, searchApi } from '@/api/modules';
 import { useAuthStore } from '@/stores/auth';
 import { pickProductCover, resolveImageUrl } from '@/utils/image';
+import { flattenCategoryOptions, normalizeCategoryTree } from '@/utils/category';
 import { DEFAULT_HOT_SEARCH_WORDS } from '@/constants/searchHotWords';
 
 const router = useRouter();
 const searchStore = useSearchStore();
 const authStore = useAuthStore();
 const keyword = ref('');
+const categoryId = ref(searchStore.payload.categoryId || '');
+const categoryList = ref<any[]>([]);
 const hotWords = ref<string[]>([]);
 const guessWords = ref<string[]>([]);
 const recentWords = ref<string[]>([]);
@@ -153,7 +172,7 @@ const submitSearch = async (word?: string) => {
 
     }
   }
-  searchStore.setSearch({ keyWords, categoryId: '' });
+  searchStore.setSearch({ keyWords, categoryId: categoryId.value || '' });
   router.push({ path: '/search-result', query: { q: keyWords } });
 };
 
@@ -201,6 +220,12 @@ onMounted(async () => {
       recommendProducts.value = [];
     }
   }
+  try {
+    const cats = await productApi.loadCategory();
+    categoryList.value = flattenCategoryOptions(normalizeCategoryTree(cats || []), 'child');
+  } catch {
+    categoryList.value = [];
+  }
   inputRef.value?.focus?.();
 });
 </script>
@@ -209,6 +234,78 @@ onMounted(async () => {
 <style scoped lang="scss">
 /* [zh] 样式规则 `@use '@/styles/variables' as *;` */
 @use '@/styles/variables' as *;
+
+/* [zh] 样式规则 `.category-select {` */
+.category-select {
+  /* [zh] 样式规则 `flex-shrink: 0;` */
+  flex-shrink: 0;
+  /* [zh] 样式规则 `width: 124px;` */
+  width: 124px;
+
+  /* [zh] 样式规则 `:deep(.el-select__wrapper) {` */
+  :deep(.el-select__wrapper) {
+    /* [zh] 样式规则 `height: 44px;` */
+    height: 44px;
+    /* [zh] 样式规则 `min-height: 44px;` */
+    min-height: 44px;
+    /* [zh] 样式规则 `padding: 0 8px 0 12px;` */
+    padding: 0 8px 0 12px;
+    /* [zh] 样式规则 `border-radius: $radius-search;` */
+    border-radius: $radius-search;
+    /* [zh] 样式规则 `background: $color-bg-subtle;` */
+    background: $color-bg-subtle;
+    /* [zh] 样式规则 `border: 1px solid $color-border;` */
+    border: 1px solid $color-border;
+    /* [zh] 样式规则 `box-shadow: none;` */
+    box-shadow: none;
+  /* [zh] 样式规则 `}` */
+  }
+
+  /* [zh] 样式规则 `:deep(.el-select__selected-item),` */
+  :deep(.el-select__selected-item),
+  /* [zh] 样式规则 `:deep(.el-select__placeholder) {` */
+  :deep(.el-select__placeholder) {
+    /* [zh] 样式规则 `font-size: 14px;` */
+    font-size: 14px;
+    /* [zh] 样式规则 `color: $color-text-body;` */
+    color: $color-text-body;
+  /* [zh] 样式规则 `}` */
+  }
+/* [zh] 样式规则 `}` */
+}
+
+@media (max-width: $breakpoint-mobile) {
+  /* [zh] 样式规则 `.category-select {` */
+  .category-select {
+    /* [zh] 样式规则 `width: 96px;` */
+    width: 96px;
+
+    /* [zh] 样式规则 `:deep(.el-select__wrapper) {` */
+    :deep(.el-select__wrapper) {
+      /* [zh] 样式规则 `height: 34px;` */
+      height: 34px;
+      /* [zh] 样式规则 `min-height: 34px;` */
+      min-height: 34px;
+      /* [zh] 样式规则 `padding: 0 4px 0 10px;` */
+      padding: 0 4px 0 10px;
+      /* [zh] 样式规则 `border-radius: 17px;` */
+      border-radius: 17px;
+      /* [zh] 样式规则 `border: none;` */
+      border: none;
+    /* [zh] 样式规则 `}` */
+    }
+
+    /* [zh] 样式规则 `:deep(.el-select__selected-item),` */
+    :deep(.el-select__selected-item),
+    /* [zh] 样式规则 `:deep(.el-select__placeholder) {` */
+    :deep(.el-select__placeholder) {
+      /* [zh] 样式规则 `font-size: 13px;` */
+      font-size: 13px;
+    /* [zh] 样式规则 `}` */
+    }
+  /* [zh] 样式规则 `}` */
+  }
+}
 
 /* [zh] 样式规则 `.section {` */
 .section {
