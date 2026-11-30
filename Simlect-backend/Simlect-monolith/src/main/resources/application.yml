@@ -1,0 +1,210 @@
+server:
+  port: 8080
+  shutdown: graceful
+  forward-headers-strategy: framework
+  tomcat:
+    threads:
+      max: 200
+      min-spare: 20
+
+spring:
+  application:
+    name: simlect-monolith
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  servlet:
+    multipart:
+      max-file-size: 20MB
+      max-request-size: 100MB
+  datasource:
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/simlect?useUnicode=true&characterEncoding=utf-8&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true&allowMultiQueries=true&useSSL=false
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:root}
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  data:
+    redis:
+      host: ${REDIS_HOST:127.0.0.1}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASSWORD:}
+  rabbitmq:
+    host: ${RABBIT_HOST:127.0.0.1}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:simlect}
+    password: ${RABBIT_PASSWORD:simlect}
+    virtual-host: ${RABBIT_VHOST:/}
+    publisher-confirm-type: correlated
+    publisher-returns: true
+    template:
+      mandatory: true
+    listener:
+      simple:
+        acknowledge-mode: manual
+        prefetch: 1
+        default-requeue-rejected: false
+  elasticsearch:
+    uris: ${ES_URIS:http://127.0.0.1:9200}
+  ai:
+    model:
+      audio:
+        speech: none
+        transcription: none
+      image: none
+    openai:
+      api-key: ${LLM_API_KEY:sk-local-placeholder}
+      base-url: ${LLM_BASE_URL:https://api.deepseek.com}
+      chat:
+        options:
+          model: ${LLM_MODEL:deepseek-chat}
+      embedding:
+        api-key: ${EMBEDDING_API_KEY:${LLM_API_KEY:sk-local-placeholder}}
+        base-url: ${EMBEDDING_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode}
+        options:
+          model: ${EMBEDDING_MODEL:text-embedding-v4}
+          dimensions: 1024
+    vectorstore:
+      elasticsearch:
+        initialize-schema: true
+        dimensions: 1024
+        index-name: ${VECTOR_INDEX:simlect_vectorstore}
+  cloud:
+    nacos:
+      discovery:
+        enabled: false
+        register-enabled: false
+    sentinel:
+      enabled: false
+    openfeign:
+      sentinel:
+        enabled: false
+    discovery:
+      client:
+        simple:
+          instances:
+            simlect-user:
+              - uri: http://127.0.0.1:8080
+            simlect-product:
+              - uri: http://127.0.0.1:8080
+            simlect-stock:
+              - uri: http://127.0.0.1:8080
+            simlect-cart:
+              - uri: http://127.0.0.1:8080
+            simlect-coupon:
+              - uri: http://127.0.0.1:8080
+            simlect-order:
+              - uri: http://127.0.0.1:8080
+            simlect-pay:
+              - uri: http://127.0.0.1:8080
+            simlect-search:
+              - uri: http://127.0.0.1:8080
+            simlect-admin:
+              - uri: http://127.0.0.1:8080
+
+seata:
+  enabled: false
+
+mybatis:
+  mapper-locations: classpath*:com/simlect/mappers/*.xml
+  type-aliases-package: com.simlect.entity
+  configuration:
+    map-underscore-to-camel-case: true
+
+rag:
+  document:
+    chunk-max-tokens: ${RAG_DOC_CHUNK_MAX_TOKENS:600}
+    chunk-overlap-tokens: ${RAG_DOC_CHUNK_OVERLAP_TOKENS:80}
+    chunk-min-tokens: ${RAG_DOC_CHUNK_MIN_TOKENS:80}
+    chunk-max-per-doc: ${RAG_DOC_CHUNK_MAX_PER_DOC:2000}
+
+mq:
+  outbox:
+    dispatch-enabled: true
+    dispatch-batch-size: 30
+    dispatch-max-retries: 10
+  compensation:
+    auto-replay-enabled: true
+
+app:
+  common-scheduling:
+    enabled: true
+
+simlect:
+  production-ready: ${SIMLECT_PRODUCTION_READY:false}
+  dev-login-bypass: ${SIMLECT_DEV_LOGIN_BYPASS:false}
+  internal:
+    token: ${SIMLECT_INTERNAL_TOKEN:}
+    auth-enabled: ${SIMLECT_INTERNAL_AUTH_ENABLED:true}
+  feign:
+    connect-timeout-ms: 3000
+    read-timeout-ms: 10000
+  security:
+    admin-interceptor: true
+  sentinel:
+    feign-rules-enabled: false
+  agent:
+    base-url: ${AGENT_BASE_URL:http://127.0.0.1:7050}
+  monolith:
+    allowed-origins: ${SIMLECT_MONOLITH_ALLOWED_ORIGINS:127.0.0.1,localhost}
+    web-auth-enabled: ${SIMLECT_MONOLITH_WEB_AUTH:true}
+
+admin:
+  account: ${ADMIN_ACCOUNT:admin}
+  password: ${ADMIN_PASSWORD:}
+  emails: ${ADMIN_EMAILS:}
+
+project:
+  folder: ${PROJECT_FOLDER:./data/simlect/upload/}
+  domain: ${PROJECT_DOMAIN:}
+  auto-checkpay: ${PROJECT_AUTO_CHECKPAY:false}
+  ai-chat-limit: ${PROJECT_AI_CHAT_LIMIT:0}
+
+order:
+  expire:
+    minute: ${ORDER_EXPIRE_MINUTE:15}
+    ms: ${ORDER_EXPIRE_MS:900000}
+  confirm:
+    minute: ${ORDER_CONFIRM_MINUTE:10080}
+    ms: ${ORDER_CONFIRM_MS:604800000}
+
+rush:
+  prepare:
+    expire-second: ${RUSH_PREPARE_EXPIRE_SECOND:900}
+
+aliyun:
+  access-key-id: ${ALIYUN_ACCESS_KEY_ID:}
+  access-key-secret: ${ALIYUN_ACCESS_KEY_SECRET:}
+  directmail:
+    account-name: ${ALIYUN_DM_ACCOUNT_NAME:simlect@simlect.com}
+    reply-to-address: ${ALIYUN_DM_REPLY_TO_ADDRESS:false}
+
+alipay:
+  appid: ${ALIPAY_APPID:}
+  appPrivateKey: ${ALIPAY_APP_PRIVATE_KEY:}
+  appCertPath: ${ALIPAY_APP_CERT_PATH:}
+  alipayPublicCertPath: ${ALIPAY_PUBLIC_CERT_PATH:}
+  alipayRootCertPath: ${ALIPAY_ROOT_CERT_PATH:}
+  serverUrl: ${ALIPAY_SERVER_URL:https://openapi.alipay.com/gateway.do}
+
+amap:
+  key: ${AMAP_KEY:}
+
+baidu:
+  aip:
+    enabled: ${BAIDU_AIP_ENABLED:false}
+    api-key: ${BAIDU_AIP_API_KEY:}
+    secret-key: ${BAIDU_AIP_SECRET_KEY:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+  health:
+    rabbit:
+      enabled: true
+    elasticsearch:
+      enabled: true

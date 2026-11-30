@@ -46,12 +46,12 @@ async def test_single_question_not_split(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_write_intent_falls_back_to_single_agent(monkeypatch):
+async def test_write_intent_split_into_policy_guidance(monkeypatch):
     monkeypatch.setattr(mas, "get_settings", lambda: _settings())
     monkeypatch.setattr(mas, "_invoke_planner_llm", pytest.fail)
     plan = await mas.plan_tasks("u1", "查订单，然后退款", [])
-    assert plan.need_split is False
-    assert plan.tasks == []
+    assert plan.need_split is True
+    assert [task.kind for task in plan.tasks] == ["order", "policy"]
 
 
 @pytest.mark.asyncio
@@ -112,7 +112,7 @@ async def test_llm_plan_normalizes_dependencies_and_depth(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_llm_plan_write_task_falls_back(monkeypatch):
+async def test_llm_plan_write_task_degrades_to_policy(monkeypatch):
     monkeypatch.setattr(mas, "get_settings", lambda: _settings())
     payload = {
         "need_split": True,
@@ -127,7 +127,14 @@ async def test_llm_plan_write_task_falls_back(monkeypatch):
 
     monkeypatch.setattr(mas, "_invoke_planner_llm", fake_llm)
     plan = await mas.plan_tasks("u1", "我的订单怎么查？优惠券在哪看？", [])
-    assert plan.need_split is False
+    assert plan.need_split is True
+    assert [task.kind for task in plan.tasks] == ["product_search", "policy"]
+
+
+def test_subagent_prompt_discloses_review_capability():
+    prompt = mas._SUBAGENT_SYSTEM
+    assert "评价确认卡" in prompt
+    assert "禁止否认系统具备的能力" in prompt
 
 
 def test_tools_subset_by_kind(monkeypatch):

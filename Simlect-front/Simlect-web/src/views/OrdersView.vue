@@ -223,7 +223,7 @@
           <!-- [zh] 开始标签 `<div>` -->
           <div ref="sentinelRef" class="load-sentinel" />
           <!-- [zh] 开始标签 `<p>` -->
-          <p v-if="loadingMore" class="load-tip">加载中…</p>
+          <SkeletonList v-if="loadingMore" variant="row" :count="2" />
           <!-- [zh] 开始标签 `<p>` -->
           <p v-else-if="finished && displayList.length" class="load-tip muted">没有更多了</p>
         </template>
@@ -242,6 +242,7 @@ import { computed, defineAsyncComponent, nextTick, onMounted, onUnmounted, ref }
 import { useRouter, useRoute } from 'vue-router';
 import { Ticket } from '@element-plus/icons-vue';
 import ProductImage from '@/components/common/ProductImage.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import SwipeDeleteRow from '@/components/business/SwipeDeleteRow.vue';
 import OrderAmountSummary from '@/components/business/OrderAmountSummary.vue';
 import OrderItemIdText from '@/components/business/OrderItemIdText.vue';

@@ -6,6 +6,7 @@ import com.simlect.entity.vo.ResponseVO;
 import com.simlect.utils.FileUtils;
 import com.simlect.utils.StringTools;
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.constraints.NotNull;
 import lombok.extern.slf4j.Slf4j;
@@ -40,17 +41,17 @@ public class FileController extends com.simlect.controller.admin.ABaseController
     }
 
     @GetMapping("/getResource")
-    public void getResource(HttpServletResponse response, @NotNull String sourceName) throws IOException {
+    public void getResource(HttpServletRequest request, HttpServletResponse response,
+                            @NotNull String sourceName) throws IOException {
         if(!StringTools.pathIsOK(sourceName)){
             return;
         }
         String suffix = StringTools.getFileSuffix(sourceName);
         response.setContentType(resolveImageContentType(suffix));
-        response.setHeader("Cache-Control", "max-age=100000");
-        readFile(response,sourceName);
+        readFile(request, response, sourceName);
     }
 
-    protected void readFile(HttpServletResponse response,String filePath){
+    protected void readFile(HttpServletRequest request, HttpServletResponse response, String filePath){
         if(!StringTools.pathIsOK(filePath)){
             return;
         }
@@ -63,6 +64,28 @@ public class FileController extends com.simlect.controller.admin.ABaseController
         }
         if(!file.exists()){
             return;
+        }
+        // 上传图片路径稳定且内容不变，允许浏览器/代理长期缓存并用 ETag 做廉价校验
+        long lastModified = file.lastModified();
+        String etag = "W/\"" + file.length() + "-" + lastModified + "\"";
+        response.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        response.setDateHeader("Last-Modified", lastModified);
+        response.setHeader("ETag", etag);
+        String ifNoneMatch = request.getHeader("If-None-Match");
+        if (ifNoneMatch != null && ifNoneMatch.contains(etag)) {
+            response.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+            return;
+        }
+        if (ifNoneMatch == null) {
+            try {
+                long ifModifiedSince = request.getDateHeader("If-Modified-Since");
+                if (ifModifiedSince > 0 && lastModified / 1000 * 1000 <= ifModifiedSince) {
+                    response.setStatus(HttpServletResponse.SC_NOT_MODIFIED);
+                    return;
+                }
+            } catch (IllegalArgumentException ignored) {
+                // 非法日期头直接忽略，按未命中处理
+            }
         }
         try (OutputStream out = response.getOutputStream();
             FileInputStream in = new FileInputStream(file)) {

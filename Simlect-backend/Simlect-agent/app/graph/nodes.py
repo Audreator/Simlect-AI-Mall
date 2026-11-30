@@ -68,6 +68,7 @@ from app.services.sensitive_word_service import sensitive_word_service  # 输出
 from app.services import multi_agent_service  # 多子问题：planner / 子 Agent / 汇总模块
 from app.services.multi_agent_service import MultiPlan, MultiTask, TaskResult  # 多子问题数据载体
 from app.services.product_service import is_similar_or_recommend_request  # 判断用户是否在要「找类似/推荐」
+from app.services.product_search_query import has_buy_intent  # 判断用户是否明确表达购买/下单意图
 from app.domain.intent.classifier import resolve_intent  # 意图分类主入口（规则 + 模型）
 from app.domain.intent.types import IntentKind  # 意图枚举（查订单、退款、商品咨询等）
 from app.domain.intent.rules import looks_like_category_switch, looks_like_new_product_search  # 品类切换启发式
@@ -980,6 +981,7 @@ async def tools_node(state: AgentGraphState) -> dict:
     biz_data = state.get("biz_data")  # 业务附加数据
     assistant_cards = state.get("assistant_cards")  # 助手卡片 JSON 载荷
     search_tool_hint = state.get("search_tool_hint")  # 搜索工具提示文本
+    auto_proposed = False  # 是否已由服务端自动生成下单提案
 
     for tc in state.get("pending_tool_calls") or []:  # 逐个执行模型请求的工具调用
         if await rt.is_cancelled(user_id, message_id):  # 工具执行过程中用户取消
@@ -1014,12 +1016,63 @@ async def tools_node(state: AgentGraphState) -> dict:
                 logger.warning("query_orders_missing_cards_in_tools_node", user_id=user_id)  # 缺卡片告警
         if tc["name"] == "SEARCH_PRODUCTS":
             search_tool_hint = result.to_tool_message()  # 搜索提示留给 finalize 拼接
+            if (  # 明确购买意图：服务端直接生成下单提案，不依赖 LLM 二次决策
+                has_buy_intent(state.get("user_text"))
+                and not multi_agent_service.looks_multi_question(state.get("user_text"))  # 多子问题不自动下单，避免覆盖其他问题
+                and result.assistant_cards
+                and result.product_ids
+                and (result.to_tool_message() or "").startswith("【搜索结果】找到")  # 仅命中真实搜索，兜底推荐不自动下单
+            ):
+                proposal = await mcp_tool_router.invoke(
+                    "PROPOSE_PLACE_ORDER",
+                    {
+                        "productId": str(result.product_ids[0]),
+                        "propertyValueIds": "",  # 单一规格由服务端自动解析，多规格会返回待选择列表
+                        "buyCount": 1,
+                    },
+                    user_id,
+                )
+                proposal_text = proposal.to_tool_message() or ""
+                if "act_" in proposal_text:  # 提案写入 Redis pending，finalize 据此渲染确认卡
+                    auto_proposed = True
+                    called.append("PROPOSE_PLACE_ORDER")
+                    biz_type = "action_confirm"
+                    messages.append(
+                        ToolMessage(
+                            content=proposal_text,
+                            tool_call_id="auto_place_order",
+                        )
+                    )
+                    logger.info(
+                        "auto_place_order_proposed",
+                        user_id=user_id,
+                        product_id=str(result.product_ids[0]),
+                    )
+                else:  # 多规格等场景：保留商品卡，交回 LLM 提示用户选择规格
+                    logger.info(
+                        "auto_place_order_skipped",
+                        user_id=user_id,
+                        reason=proposal_text[:80],
+                    )
         if tc["name"] == "GET_PRODUCT_DETAIL":  # 拉商品详情后更新咨询快照
             product_id = (tc.get("args") or {}).get("productId") or (tc.get("args") or {}).get("product_id")
             if product_id:
                 await product_snapshot_service.ensure_consult_snapshot(user_id, str(product_id))
 
     settings = get_settings()
+    if auto_proposed:  # 已生成下单提案：直接 finalize，由 finalize 解析 act token 渲染确认卡
+        return {
+            "llm_messages": messages,
+            "tools_called": called,
+            "pending_tool_calls": [],
+            "tool_biz": tool_biz or None,
+            "biz_type": biz_type or "action_confirm",
+            "biz_data": biz_data,
+            "assistant_cards": None,  # 确认卡优先于商品卡
+            "search_tool_hint": search_tool_hint,
+            "chunks": [],
+            "route": "finalize",
+        }
     if is_order_cards_json(assistant_cards) and "QUERY_ORDERS" in called:
         # 已有订单卡片 JSON → 直接 finalize，不再让 LLM 重复描述表格
         logger.info("finalize_after_order_cards", user_id=user_id)
@@ -1036,6 +1089,25 @@ async def tools_node(state: AgentGraphState) -> dict:
             "route": "finalize",
         }
     if is_product_cards_json(assistant_cards) and "SEARCH_PRODUCTS" in called:
+        user_text = state.get("user_text") or ""
+        if (
+            has_buy_intent(user_text)
+            and "PROPOSE_PLACE_ORDER" not in called
+            and state.get("react_round", 0) < settings.graph_max_react_rounds
+        ):
+            # 用户明确要买：拿候选 productId 再回 LLM 一轮，解析规格并生成下单提案
+            logger.info("search_cards_buy_intent_route_agent", user_id=user_id)
+            return {
+                "llm_messages": messages,
+                "tools_called": called,
+                "pending_tool_calls": [],
+                "tool_biz": tool_biz or None,
+                "biz_type": biz_type or "product_search",
+                "biz_data": biz_data,
+                "assistant_cards": assistant_cards,
+                "search_tool_hint": search_tool_hint,
+                "route": "agent_loop",
+            }
         # 已有商品搜索卡片 JSON → 同样直接 finalize
         return {
             "llm_messages": messages,

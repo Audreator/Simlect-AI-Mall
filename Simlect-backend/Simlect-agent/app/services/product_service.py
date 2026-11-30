@@ -478,4 +478,17 @@ def format_search_tool_message(
         if kw:
             return f"【搜索结果】暂未找到与「{kw_display}」相关的商品。"
         return "【搜索结果】未找到相关商品。"
-    return f"【搜索结果】找到 {len(products)} 个商品（请查看下方卡片）。"  # 正常命中
+    lines = [f"【搜索结果】找到 {len(products)} 个商品（请查看下方卡片）。"]  # 正常命中
+    picks: list[str] = []  # List<String> 候选商品行（供 LLM 下单时取 productId）
+    for p in products[:5]:  # 最多列 5 个，避免占满上下文
+        pid = p.get("product_id") or p.get("productId")
+        if not pid:
+            continue
+        name = str(p.get("product_name") or p.get("productName") or "")[:40]
+        price = p.get("min_price") if p.get("min_price") is not None else p.get("minPrice")
+        suffix = f"，参考价{format_price_text(price)}元" if price not in (None, "") else ""
+        picks.append(f"- productId={pid}｜{name}{suffix}")
+    if picks:
+        lines.append("【候选商品ID】用户要下单时，把对应 productId 传给 RESOLVE_SKU 解析规格：")
+        lines.extend(picks)
+    return "\n".join(lines)

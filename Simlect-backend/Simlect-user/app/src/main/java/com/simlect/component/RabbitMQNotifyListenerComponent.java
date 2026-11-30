@@ -119,8 +119,8 @@ public class RabbitMQNotifyListenerComponent {
             notifications.add(pending.notification);
         }
         try {
-            userNotificationService.batchInsert(notifications);
-            for (UserNotification notification : notifications) {
+            List<UserNotification> inserted = userNotificationService.batchInsert(notifications);
+            for (UserNotification notification : inserted) {
                 markPopupAndPush(notification);
             }
             for (PendingNotify pending : toSave) {

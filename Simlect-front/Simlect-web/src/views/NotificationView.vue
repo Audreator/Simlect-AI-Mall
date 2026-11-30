@@ -17,7 +17,7 @@
     <!-- [zh] 闭合标签 `</div>` -->
     </div>
     <!-- [zh] 开始标签 `<div>` -->
-    <div v-if="loading && !list.length" class="loading-tip">加载中…</div>
+    <SkeletonList v-if="loading && !list.length" variant="row" :count="4" />
     <!-- [zh] 开始标签 `<div>` -->
     <div v-else-if="loadError && !list.length" class="load-error">
       <!-- [zh] 开始标签 `<p>` -->
@@ -112,6 +112,7 @@
 import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import SwipeDeleteRow from '@/components/business/SwipeDeleteRow.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import { notificationApi } from '@/api/modules';
 import { useDevice } from '@/composables/useDevice';
 import { useUnreadCount } from '@/composables/useUnreadCount';

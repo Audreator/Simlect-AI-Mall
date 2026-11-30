@@ -1,0 +1,117 @@
+networks:
+  simlect-mono-net:
+    name: simlect-mono-net
+    driver: bridge
+
+services:
+  mysql:
+    image: mysql:8.3
+    container_name: simlect-mono-mysql
+    networks: [simlect-mono-net]
+    ports:
+      - "3306:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_general_ci
+      - --default-authentication-plugin=caching_sha2_password
+      - --innodb_buffer_pool_size=512M
+      - --max_connections=200
+    volumes:
+      - simlect_mono_mysql:/var/lib/mysql
+      - ../../sql/monolith/00_simlect_all.sql:/docker-entrypoint-initdb.d/00_simlect_all.sql:ro
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    container_name: simlect-mono-redis
+    networks: [simlect-mono-net]
+    ports:
+      - "6379:6379"
+    command:
+      - redis-server
+      - --appendonly
+      - "yes"
+      - --maxmemory
+      - 192mb
+      - --maxmemory-policy
+      - allkeys-lru
+    volumes:
+      - simlect_mono_redis:/data
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: simlect-mono-rabbitmq
+    networks: [simlect-mono-net]
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      RABBITMQ_DEFAULT_USER: simlect
+      RABBITMQ_DEFAULT_PASS: simlect
+      RABBITMQ_DEFAULT_VHOST: /
+      RABBITMQ_SERVER_ADDITIONAL_ERL_ARGS: "-memory 256M"
+    volumes:
+      - simlect_mono_rabbit:/var/lib/rabbitmq
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 15s
+      timeout: 10s
+      retries: 20
+    restart: unless-stopped
+
+  elasticsearch:
+    build:
+      context: ../elasticsearch
+      dockerfile: Dockerfile
+    image: simlect-elasticsearch:9.2.1-ik
+    container_name: simlect-mono-es
+    networks: [simlect-mono-net]
+    ports:
+      - "9200:9200"
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      xpack.security.http.ssl.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx1g
+      cluster.name: simlect-es
+      bootstrap.memory_lock: "false"
+    volumes:
+      - simlect_mono_es:/usr/share/elasticsearch/data
+    mem_limit: 1536m
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9200 >/dev/null || exit 1"]
+      interval: 20s
+      timeout: 10s
+      retries: 30
+      start_period: 60s
+    restart: unless-stopped
+
+volumes:
+  simlect_mono_mysql:
+  simlect_mono_redis:
+  simlect_mono_rabbit:
+  simlect_mono_es:

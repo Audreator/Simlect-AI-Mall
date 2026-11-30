@@ -1,0 +1,66 @@
+-- Simlect 单体数据迁移：从 10 个微服务库复制到单库 simlect（幂等）
+-- 先执行 00_simlect_all.sql 建库建表，再执行本脚本。
+SET FOREIGN_KEY_CHECKS=0;
+USE simlect;
+
+INSERT IGNORE INTO simlect.image_moderation_record SELECT * FROM simlect_user.image_moderation_record;
+INSERT IGNORE INTO simlect.sign_bitmap SELECT * FROM simlect_user.sign_bitmap;
+INSERT IGNORE INTO simlect.sign_growth_record SELECT * FROM simlect_user.sign_growth_record;
+INSERT IGNORE INTO simlect.sign_supplement_legacy_used SELECT * FROM simlect_user.sign_supplement_legacy_used;
+INSERT IGNORE INTO simlect.sign_supplement_used SELECT * FROM simlect_user.sign_supplement_used;
+INSERT IGNORE INTO simlect.user_address SELECT * FROM simlect_user.user_address;
+INSERT IGNORE INTO simlect.user_ai_profile SELECT * FROM simlect_user.user_ai_profile;
+INSERT IGNORE INTO simlect.user_browse_history SELECT * FROM simlect_user.user_browse_history;
+INSERT IGNORE INTO simlect.user_info SELECT * FROM simlect_user.user_info;
+INSERT IGNORE INTO simlect.user_member_profile SELECT * FROM simlect_user.user_member_profile;
+INSERT IGNORE INTO simlect.user_notification SELECT * FROM simlect_user.user_notification;
+INSERT IGNORE INTO simlect.user_product_favorite SELECT * FROM simlect_user.user_product_favorite;
+INSERT IGNORE INTO simlect.user_sign_record SELECT * FROM simlect_user.user_sign_record;
+INSERT IGNORE INTO simlect.user_sign_record_detail SELECT * FROM simlect_user.user_sign_record_detail;
+INSERT IGNORE INTO simlect.user_sign_summary SELECT * FROM simlect_user.user_sign_summary;
+INSERT IGNORE INTO simlect.product_info SELECT * FROM simlect_product.product_info;
+INSERT IGNORE INTO simlect.product_property_value SELECT * FROM simlect_product.product_property_value;
+INSERT IGNORE INTO simlect.product_sku SELECT * FROM simlect_product.product_sku;
+INSERT IGNORE INTO simlect.sys_category SELECT * FROM simlect_product.sys_category;
+INSERT IGNORE INTO simlect.sys_product_property SELECT * FROM simlect_product.sys_product_property;
+INSERT IGNORE INTO simlect.sku_stock SELECT * FROM simlect_stock.sku_stock;
+INSERT IGNORE INTO simlect.stock_change_operation SELECT * FROM simlect_stock.stock_change_operation;
+INSERT IGNORE INTO simlect.product_cart SELECT * FROM simlect_cart.product_cart;
+INSERT IGNORE INTO simlect.comment_report SELECT * FROM simlect_order.comment_report;
+INSERT IGNORE INTO simlect.order_comment SELECT * FROM simlect_order.order_comment;
+INSERT IGNORE INTO simlect.order_coupon_rel SELECT * FROM simlect_order.order_coupon_rel;
+INSERT IGNORE INTO simlect.order_info SELECT * FROM simlect_order.order_info;
+INSERT IGNORE INTO simlect.order_item SELECT * FROM simlect_order.order_item;
+INSERT IGNORE INTO simlect.order_logistics_info SELECT * FROM simlect_order.order_logistics_info;
+INSERT IGNORE INTO simlect.order_logistics_info_record SELECT * FROM simlect_order.order_logistics_info_record;
+INSERT IGNORE INTO simlect.pay_trade_record SELECT * FROM simlect_pay.pay_trade_record;
+INSERT IGNORE INTO simlect.discount_coupon SELECT * FROM simlect_coupon.discount_coupon;
+INSERT IGNORE INTO simlect.sign_streak_coupon_grant SELECT * FROM simlect_coupon.sign_streak_coupon_grant;
+INSERT IGNORE INTO simlect.user_coupon SELECT * FROM simlect_coupon.user_coupon;
+INSERT IGNORE INTO simlect.rag_document SELECT * FROM simlect_search.rag_document;
+INSERT IGNORE INTO simlect.rag_document_chunk SELECT * FROM simlect_search.rag_document_chunk;
+INSERT IGNORE INTO simlect.rag_import_batch SELECT * FROM simlect_search.rag_import_batch;
+INSERT IGNORE INTO simlect.rag_question SELECT * FROM simlect_search.rag_question;
+INSERT IGNORE INTO simlect.search_hot_keyword SELECT * FROM simlect_search.search_hot_keyword;
+INSERT IGNORE INTO simlect.user_search_keyword SELECT * FROM simlect_search.user_search_keyword;
+INSERT IGNORE INTO simlect.agent_message SELECT * FROM simlect_agent.agent_message;
+INSERT IGNORE INTO simlect.agent_session_memory SELECT * FROM simlect_agent.agent_session_memory;
+INSERT IGNORE INTO simlect.admin_audit_log SELECT * FROM simlect_admin.admin_audit_log;
+INSERT IGNORE INTO simlect.image_moderation_record SELECT * FROM simlect_admin.image_moderation_record;
+INSERT IGNORE INTO simlect.sensitive_word SELECT * FROM simlect_admin.sensitive_word;
+INSERT IGNORE INTO simlect.statistics_info SELECT * FROM simlect_admin.statistics_info;
+
+-- 共享 Outbox / 补偿日志：去掉自增主键，避免跨库 ID 冲突
+INSERT IGNORE INTO simlect.local_message_outbox (idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time) SELECT idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time FROM simlect_user.local_message_outbox;
+INSERT IGNORE INTO simlect.mq_compensation_log (idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark) SELECT idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark FROM simlect_user.mq_compensation_log;
+INSERT IGNORE INTO simlect.local_message_outbox (idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time) SELECT idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time FROM simlect_product.local_message_outbox;
+INSERT IGNORE INTO simlect.mq_compensation_log (idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark) SELECT idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark FROM simlect_product.mq_compensation_log;
+INSERT IGNORE INTO simlect.local_message_outbox (idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time) SELECT idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time FROM simlect_order.local_message_outbox;
+INSERT IGNORE INTO simlect.mq_compensation_log (idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark) SELECT idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark FROM simlect_order.mq_compensation_log;
+INSERT IGNORE INTO simlect.local_message_outbox (idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time) SELECT idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time FROM simlect_coupon.local_message_outbox;
+INSERT IGNORE INTO simlect.mq_compensation_log (idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark) SELECT idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark FROM simlect_coupon.mq_compensation_log;
+INSERT IGNORE INTO simlect.local_message_outbox (idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time) SELECT idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time FROM simlect_search.local_message_outbox;
+INSERT IGNORE INTO simlect.mq_compensation_log (idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark) SELECT idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark FROM simlect_search.mq_compensation_log;
+INSERT IGNORE INTO simlect.local_message_outbox (idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time) SELECT idempotency_key, exchange_name, routing_key, payload_json, reliability_level, status, retry_count, error_message, create_time, update_time, sent_time FROM simlect_admin.local_message_outbox;
+INSERT IGNORE INTO simlect.mq_compensation_log (idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark) SELECT idempotency_key, exchange, routing_key, biz_scene, payload_json, reliability_level, error_message, retry_count, status, create_time, update_time, handle_time, handle_remark FROM simlect_admin.mq_compensation_log;
+SET FOREIGN_KEY_CHECKS=1;

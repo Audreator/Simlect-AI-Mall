@@ -87,6 +87,17 @@ public class EsSearchComponent {
                                                              String sortType,
                                                              String sortField,
                                                              Integer pageNo){
+        return searchProducts(keyWords, priceFrom, priceTo, sortType, sortField, pageNo, null);
+    }
+
+    // 查询索引（可选按分类过滤）
+    public PaginationResultVO<ProductInfoDTO> searchProducts(@NotEmpty String keyWords,
+                                                             BigDecimal priceFrom,
+                                                             BigDecimal priceTo,
+                                                             String sortType,
+                                                             String sortField,
+                                                             Integer pageNo,
+                                                             String categoryId){
         try {
             // 参数处理
             pageNo = pageNo == null ? 1 : pageNo;
@@ -125,6 +136,12 @@ public class EsSearchComponent {
                     // 只有最高价格：商品价格下限不高于查询上限
                     criteria.and(new Criteria("minPrice").lessThanEqual(priceTo));
                 }
+                hasCondition = true;
+            }
+
+            // 分类过滤
+            if (!StringTools.isEmpty(categoryId)) {
+                criteria.and(new Criteria("categoryId").is(categoryId));
                 hasCondition = true;
             }
 

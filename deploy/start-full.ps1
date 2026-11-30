@@ -1,4 +1,4 @@
-# Simlect 完整版：中间件全开 + 打印微服务启动清单
+﻿# Simlect 完整版：中间件全开 + 打印微服务启动清单
 # 用法：
 #   powershell -ExecutionPolicy Bypass -File .\deploy\start-full.ps1
 
@@ -26,6 +26,7 @@ Write-Host "  9  | SearchApplication         | Simlect-search                   
 Write-Host " 10  | AdminApplication          | Simlect-admin                    | 8111 | -Xms128m -Xmx256m"
 Write-Host " 11  | LogisticsApplication      | Simlect-logitics/app             | 8090 | -Xms128m -Xmx256m"
 Write-Host ""
+Write-Host "8G 单体版: powershell -ExecutionPolicy Bypass -File .\deploy\start-monolith.ps1 -StartFrontend" -ForegroundColor Yellow
 Write-Host "前端: cd Simlect-front\Simlect-web ; npm run dev"
 Write-Host "详情: $Deploy\FULL_STACK.md"
 Write-Host ""

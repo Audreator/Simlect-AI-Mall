@@ -625,7 +625,7 @@ async def list_addresses(user_id: str) -> str:
 
 
 def _load_sku_context(detail: dict) -> tuple[list[dict], dict[str, tuple[str, str]]]:
-    skus = detail.get("skus") or []
+    skus = detail.get("skus") or detail.get("sku_list") or []  # 兼容 HTTP 版 skus 与直连库版 sku_list
     property_values = detail.get("property_values") or detail.get("propertyValues") or []
     pv_map: dict[str, tuple[str, str]] = {}
     for pv in property_values:
@@ -640,8 +640,15 @@ def _load_sku_context(detail: dict) -> tuple[list[dict], dict[str, tuple[str, st
     return skus, pv_map
 
 
+def _split_sku_ids(value) -> list[str]:  # 拆分规格值 ID（兼容逗号/连字符两种存储格式）
+    text = str(value or "")
+    for sep in (",", "-"):
+        text = text.replace(sep, " ")
+    return text.split()
+
+
 def _sku_labels(sku: dict, pv_map: dict[str, tuple[str, str]]) -> list[str]:
-    ids = [x for x in str(sku.get("property_value_ids") or sku.get("propertyValueIds") or "").split(",") if x]
+    ids = _split_sku_ids(sku.get("property_value_ids") or sku.get("propertyValueIds"))
     labels = []
     for pid in ids:
         name, value = pv_map.get(pid, ("", ""))
@@ -650,11 +657,7 @@ def _sku_labels(sku: dict, pv_map: dict[str, tuple[str, str]]) -> list[str]:
 
 
 def _sku_ids_set(sku: dict) -> set[str]:
-    return {
-        x.strip()
-        for x in str(sku.get("property_value_ids") or sku.get("propertyValueIds") or "").split(",")
-        if x.strip()
-    }
+    return set(_split_sku_ids(sku.get("property_value_ids") or sku.get("propertyValueIds")))
 
 
 def _sku_price(sku: dict) -> float | None:
@@ -668,7 +671,7 @@ def _sku_price(sku: dict) -> float | None:
 def _find_sku(skus: list[dict], property_value_ids: str | None) -> dict | None:
     if not property_value_ids:
         return None
-    target = {x.strip() for x in str(property_value_ids).split(",") if x.strip()}
+    target = set(_split_sku_ids(property_value_ids))
     for sku in skus:
         if _sku_ids_set(sku) == target:
             return sku
@@ -696,6 +699,8 @@ async def resolve_sku(
             return "【SKU解析失败】该商品暂无可选规格"
 
         matched = _find_sku(skus, property_value_ids)
+        if matched is None and not selections and len(skus) == 1:  # 单一规格直接视为解析成功
+            matched = skus[0]
         if matched is None and selections:
             name_index: dict[tuple[str, str], str] = {}
             for pid, (name, value) in pv_map.items():
@@ -771,6 +776,8 @@ async def propose_place_order(
             return f"【下单失败】商品已下架：{detail.get('product_name') or product_id}"
         skus, pv_map = _load_sku_context(detail)
         sku = _find_sku(skus, property_value_ids)
+        if not sku and not property_value_ids and skus:  # 未指定规格：取排序靠前的有库存 SKU 作默认规格
+            sku = next((s for s in skus if int(s.get("stock") or 0) > 0), skus[0])
         if not sku:
             return "【下单失败】规格不存在，请先确认颜色/尺码等规格"
         try:
@@ -811,7 +818,7 @@ async def propose_place_order(
         amount = round(price * count, 2)
         name = detail.get("product_name") or "商品"
         labels = " / ".join(_sku_labels(sku, pv_map))
-        sku_pids = [x for x in str(sku.get("property_value_ids") or sku.get("propertyValueIds") or "").split(",") if x]
+        sku_pids = _split_sku_ids(sku.get("property_value_ids") or sku.get("propertyValueIds"))
         item = {
             "productId": str(product_id),
             "propertyValueIds": str(sku.get("property_value_ids") or sku.get("propertyValueIds") or ""),

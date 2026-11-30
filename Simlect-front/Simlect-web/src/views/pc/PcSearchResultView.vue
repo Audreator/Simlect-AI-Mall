@@ -53,7 +53,7 @@
         <el-button type="primary" @click="router.push('/')">去首页</el-button>
       </el-empty>
       <div ref="sentinelRef" class="load-sentinel" />
-      <p v-if="loadingMore" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loadingMore" variant="product" :count="2" grid />
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
     </section>
   </div>
@@ -64,6 +64,7 @@ import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Search } from '@element-plus/icons-vue';
 import PcProductTile from '@/components/pc/PcProductTile.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import { usePageListCache } from '@/composables/usePageListCache';
 import { productApi } from '@/api/modules';
 import { useSearchStore } from '@/stores/search';

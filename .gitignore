@@ -60,7 +60,10 @@ coverage/
 **/Simlect-agent/.venv/
 **/Simlect-agent/.pytest_cache/
 **/Simlect-agent/.langgraph_api/
-# ±¸·Ý / ¹¹½¨²úÎï£¨½ûÖ¹Èë¿â£©
+
+# Local RAG upload data
+Simlect-backend/data/simlect/
+# ï¿½ï¿½ï¿½ï¿½ / ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï£¨ï¿½ï¿½Ö¹ï¿½ï¿½â£©
 *.bak
 *.tar.gz
 *.tgz

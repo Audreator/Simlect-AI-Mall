@@ -119,7 +119,12 @@ def intro_from_search_tool_hint(hint: str | None) -> str:
     if not hint:
         return ""
     lines = [ln.strip() for ln in hint.splitlines() if ln.strip()]
-    bracket_lines = [_bracket_line_for_intro(ln) for ln in lines if ln.startswith("【")]
+    # 【候选商品ID】是给 LLM 的工具提示，不能出现在用户可见的 intro 中
+    bracket_lines = [
+        _bracket_line_for_intro(ln)
+        for ln in lines
+        if ln.startswith("【") and "候选商品ID" not in ln
+    ]
     if not bracket_lines:
         return lines[0][:MAX_PRODUCT_SEARCH_INTRO_LEN] if lines else ""
 

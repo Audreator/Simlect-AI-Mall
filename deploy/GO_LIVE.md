@@ -12,7 +12,8 @@
 export JAVA_HOME=...   # JDK 17
 cd Simlect/Simlect-backend
 mvn -q package -DskipTests
-# 确认各模块 target/*-1.0.0.jar 存在
+# 微服务模式：可执行包为 target/*-1.0.0-exec.jar；普通 jar 供单体复用
+# 单体模式：直接使用 Simlect-monolith/target/simlect-monolith.jar
 ```
 
 ## 1. 数据库（按序）

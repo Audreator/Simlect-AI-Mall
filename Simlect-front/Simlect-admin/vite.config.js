@@ -30,7 +30,7 @@ export default defineConfig({
         rewrite: (path) => path.replace(/^\/api/, '/admin-api'),
       },
       "/ws": {
-        target: "ws://localhost:8080",
+        target: "ws://localhost:7050",
         changeOrigin: true,
         ws: true,
       }

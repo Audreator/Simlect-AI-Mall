@@ -6,7 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   const devPort = Number(env.VITE_DEV_PORT) || 6001;
-  const apiTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:6050';
+  const apiTarget = env.VITE_API_PROXY_TARGET || 'http://localhost:8080';
   const agentTarget = env.VITE_AGENT_PROXY_TARGET || 'http://localhost:7050';
   const wsTarget = env.VITE_WS_PROXY_TARGET || 'ws://localhost:7050';
 
@@ -73,6 +73,19 @@ export default defineConfig(({ mode }) => {
               }
             },
             {
+              // 商品/头像等上传图片走 /api/file/getResource，路径本身无扩展名，需单独匹配
+              urlPattern: ({ url }) => url.pathname === '/api/file/getResource',
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'upload-image-cache',
+                expiration: {
+                  maxEntries: 1000,
+                  maxAgeSeconds: 365 * 24 * 60 * 60
+                },
+                cacheableResponse: { statuses: [0, 200] }
+              }
+            },
+            {
               urlPattern: /^https?:\/\/.*\.(png|jpg|jpeg|gif|webp|svg)(\?.*)?$/,
               handler: 'CacheFirst',
               options: {
@@ -87,33 +100,6 @@ export default defineConfig(({ mode }) => {
         }
       })
     ],
-    build: {
-      rolldownOptions: {
-        output: {
-          codeSplitting: {
-            groups: [
-              {
-                name: 'element-plus',
-                test: /node_modules[\\/](element-plus|@element-plus)[\\/]/,
-                maxSize: 400 * 1024,
-                priority: 20
-              },
-              {
-                name: 'vue-vendor',
-                test: /node_modules[\\/](vue|vue-router|pinia|@vue)[\\/]/,
-                priority: 15
-              },
-              {
-                name: 'vendor',
-                test: /node_modules[\\/]/,
-                maxSize: 400 * 1024,
-                priority: 10
-              }
-            ]
-          }
-        }
-      }
-    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

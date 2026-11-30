@@ -30,6 +30,7 @@
     <module>Simlect-pay</module>
     <module>Simlect-coupon</module>
     <module>Simlect-search</module>
+    <module>Simlect-monolith</module>
   </modules>
 
   <properties>
@@ -133,6 +134,51 @@
       <dependency>
         <groupId>com.simlect</groupId>
         <artifactId>simlect-order-api</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-user</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-product</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-stock</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-cart</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-coupon</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-order</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-pay</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-search</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.simlect</groupId>
+        <artifactId>simlect-admin</artifactId>
         <version>${project.version}</version>
       </dependency>
 

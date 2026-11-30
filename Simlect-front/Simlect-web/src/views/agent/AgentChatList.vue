@@ -10,7 +10,7 @@
     <!-- [zh] 开始标签 `<div>` -->
     <div class="chat-scroll-inner">
       <!-- [zh] 开始标签 `<p>` -->
-      <p v-if="loadingHistory && !messageList.length" class="history-loading">历史消息加载中…</p>
+      <SkeletonList v-if="loadingHistory && !messageList.length" variant="chat" :count="4" />
       <!-- [zh] 开始标签 `<button>` -->
       <button
         v-else-if="historyLoadFailed && !messageList.length"
@@ -62,6 +62,7 @@ import { inject, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { agentApi } from '@/api/modules';
 import { agentComposerEmbeddedKey } from '@/composables/agentEmbed';
 import AgentChatItem from '@/components/agent/AgentChatItem.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import AgentUserBubble from '@/components/agent/AgentUserBubble.vue';
 import { useAgentMessageStore } from '@/stores/agentMessage';
 import { useAuthStore } from '@/stores/auth';

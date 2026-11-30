@@ -46,9 +46,13 @@ export async function navigateNotification(
   options?: { refreshUnread?: () => Promise<unknown> }
 ): Promise<void> {
   if (item.notificationId && item.readStatus === 0) {
-    await notificationApi.markRead(item.notificationId);
-    item.readStatus = 1;
-    await options?.refreshUnread?.();
+    try {
+      await notificationApi.markRead(item.notificationId);
+      item.readStatus = 1;
+      await options?.refreshUnread?.();
+    } catch {
+      // 通知可能已被清理或在其他端处理，忽略标记失败，继续跳转
+    }
   }
 
   const target = resolveNotificationRoute(item);

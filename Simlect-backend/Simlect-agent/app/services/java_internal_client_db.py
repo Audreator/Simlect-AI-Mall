@@ -178,8 +178,12 @@ class JavaInternalClientDb:
             )
             property_values = await cur.fetchall()
             await cur.execute(
-                "SELECT product_id, property_value_ids, price, stock, sort "
-                f"FROM product_sku WHERE product_id IN ({placeholders}) ORDER BY sort ASC",
+                "SELECT ps.product_id, ps.property_value_ids, ps.price, "
+                "       COALESCE(st.stock, 0) AS stock, ps.sort "
+                "FROM product_sku ps "
+                "LEFT JOIN sku_stock st ON st.product_id = ps.product_id "
+                "  AND st.property_value_id_hash = ps.property_value_id_hash "
+                f"WHERE ps.product_id IN ({placeholders}) ORDER BY ps.sort ASC",
                 params,
             )
             skus = await cur.fetchall()
@@ -238,8 +242,12 @@ class JavaInternalClientDb:
             )
             props = await cur.fetchall()
             await cur.execute(
-                "SELECT product_id, property_value_ids, price, stock, sort "
-                "FROM product_sku WHERE product_id=%s ORDER BY sort ASC",
+                "SELECT ps.product_id, ps.property_value_ids, ps.price, "
+                "       COALESCE(st.stock, 0) AS stock, ps.sort "
+                "FROM product_sku ps "
+                "LEFT JOIN sku_stock st ON st.product_id = ps.product_id "
+                "  AND st.property_value_id_hash = ps.property_value_id_hash "
+                "WHERE ps.product_id=%s ORDER BY ps.sort ASC",
                 (product_id,),
             )
             skus = await cur.fetchall()

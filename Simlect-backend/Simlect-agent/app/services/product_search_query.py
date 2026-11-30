@@ -106,6 +106,19 @@ _FILLERS = re.compile(  # 口语填充词正则 — 如「我要」「帮我」
     r"找找|找|买|要|吃)"
 )
 _PUNCT = re.compile(r"[的了吗呢啊哦呀呗嘛～~，。！？、；：''\s]+")  # 标点与语气词
+_BUY_PHRASES = re.compile(  # 购买动作词 — 「下单一个薯片」→「薯片」
+    r"(帮我下单|下单|拍下|拍一个|来一份|来一个|来一袋|来一盒|来点|"
+    r"买一个|买一份|买一袋|买一盒|买点|整一个|整一份)"
+)
+_QUANTITY = re.compile(r"(一|1|两|2|三|3)(个|份|袋|盒|件|包|瓶|罐)")  # 数量词
+_BUY_INTENT = re.compile(  # 购买/下单意图 — 用于判断是否需要生成下单提案
+    r"(下单|拍下|帮我买|给我买|我要买|我想买|想买|要买|"
+    r"买一个|买一份|买一袋|买一盒|买点|"
+    r"来一份|来一个|来一袋|来一盒|来点|整一个|整一份)"
+)
+
+def has_buy_intent(text: str | None) -> bool:  # 是否明确表达购买/下单意图
+    return bool(_BUY_INTENT.search((text or "").strip()))
 
 def normalize_product_search_query(text: str | None) -> str:  # 规范化搜索词 — 「我要吃零食」→「零食」
     """Turn「我要吃零食」into「零食」; keep concrete keywords otherwise."""
@@ -117,6 +130,8 @@ def normalize_product_search_query(text: str | None) -> str:  # 规范化搜索�
         if hint.lower() in lower:
             return hint  # 命中主题词直接返回
     cleaned = _FILLERS.sub("", t)  # 去除填充词
+    cleaned = _BUY_PHRASES.sub("", cleaned)  # 去除「下单/来一份」等购买动作词
+    cleaned = _QUANTITY.sub("", cleaned)  # 去除「一个/两份」等数量词
     cleaned = _PUNCT.sub("", cleaned).strip()  # 去除标点
     return cleaned or t  # 清洗后为空则保留原文
 

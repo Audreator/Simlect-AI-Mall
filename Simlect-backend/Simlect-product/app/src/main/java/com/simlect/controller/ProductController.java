@@ -11,12 +11,10 @@ import com.simlect.entity.query.SysCategoryQuery;
 import com.simlect.entity.vo.Product4VO;
 import com.simlect.entity.vo.ResponseVO;
 import com.simlect.entity.dto.TokenUserInfoDTO;
-import com.simlect.exception.BusinessException;
 import com.simlect.biz.ProductInfoService;
 import com.simlect.biz.SysCategoryService;
 import com.simlect.support.MqIdempotencyKeys;
 import jakarta.annotation.Resource;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -103,15 +101,5 @@ public class ProductController extends ABaseController {
                     MessageReliabilityLevelEnum.HIGH);
         }
         return getSuccessResponseVO(product);
-    }
-
-    @PostMapping("/search")
-    public ResponseVO search(@NotEmpty String keyWords,
-                             BigDecimal priceFrom,
-                             BigDecimal priceTo,
-                             String sortType,
-                             String sortField,
-                             Integer pageNo) {
-        throw new BusinessException("请使用搜索服务接口 /api/search 完成商品搜索");
     }
 }

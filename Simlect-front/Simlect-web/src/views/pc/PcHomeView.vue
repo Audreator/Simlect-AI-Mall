@@ -37,7 +37,7 @@
         <el-empty v-else description="暂无商品，稍后再来看看" />
       </el-skeleton>
       <div ref="feedSentinel" class="sl-feed-sentinel">
-        <span v-if="feedLoading" class="feed-tip">加载中…</span>
+        <SkeletonList v-if="feedLoading" variant="product" :count="2" grid />
         <span v-else-if="feedFinished && displayProducts.length >= MAX_PRODUCTS" class="feed-tip">已展示全部推荐商品</span>
         <span v-else-if="feedFinished && displayProducts.length" class="feed-tip">没有更多了</span>
       </div>
@@ -49,6 +49,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ProductImage from '@/components/common/ProductImage.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import PcSimlectHomeScreen from '@/components/home/PcSimlectHomeScreen.vue';
 import { productApi } from '@/api/modules';
 import { usePageRefresh } from '@/composables/pullRefresh';

@@ -2,7 +2,7 @@
 
 对应需求 6：单问题走原 Agent 流程；多子问题最多拆 5 个只读子任务，
 独立任务并行、依赖任务按波次串行，最后由主模型汇总为一条复合卡片（MULTI_RESULT）。
-子 Agent 不推流、不执行写操作；写操作类 query 整体回退单 Agent。
+子 Agent 不推流、不执行写操作；写操作子问题降级为操作说明（policy），保证每个子问题都有回复。
 """
 
 from __future__ import annotations
@@ -70,6 +70,8 @@ _INTENT_VERBS = (
 )
 _WRITE_KEYWORDS = ("下单", "退款", "确认收货", "评价", "签到", "取消订单", "领券", "退货", "申请售后", "追评")
 _DEPENDENCY_HINTS = ("它", "这个", "该订单", "该商品", "上面的", "前面的", "刚才", "上面的商品", "这款")
+# 咨询/教程类措辞：问「怎么操作订单」「如何评价」不是写操作，而是政策问答
+_HOWTO_RE = re.compile(r"(怎么|如何|怎样|咋样|咋|操作|流程|步骤|方法|能不能|可以吗|支持吗|是什么|有什么用)")
 
 _SUBAGENT_SYSTEM = (
     "你是只读子 Agent。只回答分配给你的一个子问题，不要扩展到其他问题。\n"
@@ -77,7 +79,12 @@ _SUBAGENT_SYSTEM = (
     "1. 只能使用只读工具查询真实数据；禁止执行下单、退款、确认收货、评价、签到等写操作。\n"
     "2. 不编造商品、订单、物流、优惠券信息；查不到就如实说未查到。\n"
     "3. 输出简洁事实，不要输出 JSON 数组/对象，卡片由系统渲染。\n"
-    "4. 若依赖结果中已有可用信息，直接基于它回答，避免重复查询。"
+    "4. 若依赖结果中已有可用信息，直接基于它回答，避免重复查询。\n"
+    "5. 用户身份由系统自动注入，不要向用户索要用户 Id；需要数据时直接调用只读工具。\n"
+    "6. 若子问题是写操作（下单/退款/评价/签到/确认收货等），不要执行也不要假装已执行；"
+    "但必须如实说明系统能力：评价可在对话中生成「评价确认卡」，追评/退款/确认收货/下单同样支持生成对应确认卡；"
+    "用户补充订单号、星级、评价内容等必要信息后即可生成，点击卡片确认后才真正提交。"
+    "同时给出 App 内操作入口和需要准备的信息，禁止否认系统具备的能力。"
 )
 
 _DEFAULT_PLANNER_PROMPT = (
@@ -85,7 +92,8 @@ _DEFAULT_PLANNER_PROMPT = (
     "只输出 JSON：{\"need_split\":true,\"reason\":\"\",\"tasks\":["
     "{\"id\":\"t1\",\"question\":\"\",\"kind\":\"product_search|order|logistics|coupon|policy|other\","
     "\"depends_on\":[]}]}。\n"
-    "最多 5 个任务；depends_on 只能指向前面任务；任何写操作（下单/退款/确认收货/评价/签到）都返回 need_split=false。"
+    "最多 5 个任务；depends_on 只能指向前面任务；写操作子问题（下单/退款/确认收货/评价/签到）也要拆出来，"
+    "kind 固定为 policy，question 改写为操作说明请求，例如「如何评价订单」。"
 )
 
 
@@ -171,17 +179,29 @@ def _contains_write_intent(text: str) -> bool:
     return any(keyword in text for keyword in _WRITE_KEYWORDS)
 
 
+def _is_howto_question(text: str) -> bool:
+    """「怎么操作订单」「如何评价」属于咨询，不按写操作处理。"""
+    return bool(_HOWTO_RE.search(text or ""))
+
+
+def _has_write_action(text: str) -> bool:
+    """真正的写操作意图：含写操作关键词且不是「怎么/如何」类咨询。"""
+    return _contains_write_intent(text) and not _is_howto_question(text)
+
+
 def _infer_kind(question: str) -> str:
     q = question or ""
+    if _is_howto_question(q):  # 教程/政策类优先，避免「怎么评价订单」被当成订单查询
+        return "policy"
     if any(k in q for k in ("物流", "快递", "发货", "到哪", "轨迹")):
         return "logistics"
     if any(k in q for k in ("订单", "买了什么", "购买记录", "单号")):
         return "order"
     if any(k in q for k in ("优惠券", "券", "红包")):
         return "coupon"
-    if any(k in q for k in ("政策", "规则", "怎么", "如何", "能不能", "支持")):
+    if any(k in q for k in ("政策", "规则", "能不能", "支持")):
         return "policy"
-    if any(k in q for k in ("商品", "买", "购", "搜", "推荐", "零食", "价格", "品牌", "库存")):
+    if any(k in q for k in ("商品", "买", "购", "搜", "推荐", "零食", "价格", "品牌", "库存", "吃", "喝", "食品", "生鲜")):
         return "product_search"
     return "other"
 
@@ -205,8 +225,9 @@ def _rule_plan(text: str, settings: _SettingsView) -> MultiPlan | None:
         depends_on: list[str] = []
         if index > 0 and any(hint in part for hint in _DEPENDENCY_HINTS):
             depends_on = [f"t{index}"]  # 指向紧邻的前一个任务，深度最大 2
+        kind = "policy" if _has_write_action(part) else _infer_kind(part)  # 写操作子问题只做操作说明
         tasks.append(
-            MultiTask(id=f"t{index + 1}", question=part, kind=_infer_kind(part), depends_on=depends_on)
+            MultiTask(id=f"t{index + 1}", question=part, kind=kind, depends_on=depends_on)
         )
     return MultiPlan(need_split=True, tasks=tasks, note=note)
 
@@ -246,17 +267,17 @@ def _normalize_plan(obj: dict | None, settings: _SettingsView) -> MultiPlan:
         question = str(item.get("question") or "").strip()
         if not question:
             return MultiPlan(need_split=False)
-        # 任一子任务是写操作 → 整个 query 回退单 Agent，避免并发写与确认卡冲突
-        if _contains_write_intent(question):
-            logger.info("multi_plan_write_detected", question=question[:40])
-            return MultiPlan(need_split=False)
+        # 写操作子问题不下发任何工具，降级为操作说明（policy），避免并发写与确认卡冲突
+        write_task = _has_write_action(question)
+        if write_task:
+            logger.info("multi_plan_write_guidance", question=question[:40])
 
         task_id = str(item.get("id") or f"t{index + 1}").strip() or f"t{index + 1}"
         if task_id in seen_ids:
             task_id = f"t{index + 1}"
         kind = str(item.get("kind") or "other").strip()
-        if kind not in TASK_KINDS:
-            kind = "other"
+        if write_task or kind not in TASK_KINDS:
+            kind = "policy"
         depends_raw = item.get("depends_on")
         depends = [str(dep) for dep in depends_raw] if isinstance(depends_raw, list) else []
         normalized.append(
@@ -322,9 +343,6 @@ async def plan_tasks(user_id: str, user_text: str, llm_messages: list | None = N
     text = (user_text or "").strip()
     if not looks_multi_question(text):
         return MultiPlan(need_split=False)
-    if _contains_write_intent(text):
-        logger.info("multi_plan_skip_write_intent", user_id=user_id)
-        return MultiPlan(need_split=False)
 
     settings = _settings_view()
     rule = _rule_plan(text, settings)
@@ -372,9 +390,7 @@ def _build_task_prompt(task: MultiTask, dependency_results: dict[str, TaskResult
     dependency_text = _dependency_payload(dependency_results)
     if dependency_text:
         parts.append(f"依赖任务结果（JSON）：{dependency_text}")
-    context = _context_summary(state.get("llm_messages"))
-    if context:
-        parts.append(f"用户上下文（节选）：{context}")
+    # 不注入整段用户原文，避免其他子问题干扰本子任务的回答范围
     parts.append("请只回答该子问题，输出简洁事实。")
     return "\n\n".join(parts)
 
