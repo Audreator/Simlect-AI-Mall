@@ -133,6 +133,21 @@ $ios-content-selectors: (
     }
   }
 
+  .search-result-page {
+    .card,
+    .card-flat {
+      border-radius: 20px;
+    }
+  }
+
+  .search-result-page .product-grid .product-card.product-card:not(.ignore) {
+    border-radius: 18px;
+  }
+
+  .search-result-page .product-grid .product-card.product-card:not(.ignore) .cover-wrap {
+    border-radius: 18px 18px 0 0;
+  }
+
   .cart-page {
     background: transparent !important;
   }
