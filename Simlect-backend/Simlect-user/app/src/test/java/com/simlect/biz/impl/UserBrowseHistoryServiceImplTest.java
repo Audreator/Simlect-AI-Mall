@@ -68,27 +68,21 @@ class UserBrowseHistoryServiceImplTest {
     }
 
     @Test
-    void recordBrowse_existingHistory_updatesTime() {
-        UserBrowseHistory history = new UserBrowseHistory();
-        history.setHistoryId(1L);
-        history.setUserId("U1");
-        history.setProductId("P1");
-        when(userBrowseHistoryMapper.selectList(any())).thenReturn(List.of(history));
-
+    void recordBrowse_repeatedBrowsing_usesAtomicUpsert() {
+        userBrowseHistoryService.recordBrowse("U1", "P1");
         userBrowseHistoryService.recordBrowse("U1", "P1");
 
-        verify(userBrowseHistoryMapper).updateByHistoryId(argThat(u -> u.getBrowseTime() != null), eq(1L));
+        verify(userBrowseHistoryMapper, times(2)).recordBrowseUpsert(eq("U1"), eq("P1"), any(Date.class));
         verify(userBrowseHistoryMapper, never()).insert(any());
+        verify(userBrowseHistoryMapper, never()).selectList(any());
     }
 
     @Test
-    void recordBrowse_newHistory_inserts() {
-        when(userBrowseHistoryMapper.selectList(any())).thenReturn(List.of());
+    void recordBrowse_emptyArgs_ignored() {
+        userBrowseHistoryService.recordBrowse("", "P1");
+        userBrowseHistoryService.recordBrowse("U1", null);
 
-        userBrowseHistoryService.recordBrowse("U1", "P1");
-
-        verify(userBrowseHistoryMapper).insert(argThat(h ->
-                "U1".equals(h.getUserId()) && "P1".equals(h.getProductId()) && h.getBrowseTime() != null));
+        verifyNoInteractions(userBrowseHistoryMapper);
     }
 
     @Test

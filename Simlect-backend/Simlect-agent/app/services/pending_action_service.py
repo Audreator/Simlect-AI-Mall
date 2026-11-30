@@ -91,7 +91,7 @@ class PendingActionService:  # 待确认操作服务 — 类比 Java @Service，
         user_id: str,  # 当前登录用户 ID
         token: str,  # pending 令牌 — 前端从确认卡获取
         executor,  # 执行回调 — 通常是 action_execute_service.execute 方法引用
-    ) -> tuple[str, bool, str]:  # 返回三元组：(actionType, 是否成功, 结果文案)
+    ) -> tuple[str, bool, str, dict | None]:  # 返回四元组：(actionType, 是否成功, 结果文案, 业务数据)
 
         await redis_service.ensure_connected()  # 确保 Redis 可用
         # Serialize double-clicks: only one request may hold the lock (owner-token lock).
@@ -117,14 +117,15 @@ class PendingActionService:  # 待确认操作服务 — 类比 Java @Service，
                 raise ValueError("该操作已处理或已过期")
 
             try:  # 内层 try — 区分业务失败（ValueError）与系统异常（Exception）
-                result_message = await executor(pending)  # 调用 executor — 传入 pending，返回用户可读结果文案
+                result = await executor(pending)  # 调用 executor — 返回 (结果文案, 业务数据) 或纯文案
+                result_message, data = result if isinstance(result, tuple) else (result, None)
                 try:
                     await redis_service.delete_pending_action(token)  # 成功后删除 Redis — 防止重复确认
                 except Exception:
                     # 删除失败：状态已落为 CONFIRMED（CAS 先行），重试被拒，无需补救
                     logger.warning("pending_confirm_delete_failed", token=token)
-                    return pending.get("actionType"), False, "操作已执行成功，结果请稍后刷新查看"
-                return pending.get("actionType"), True, result_message  # 三元组：类型、成功、文案
+                    return pending.get("actionType"), False, "操作已执行成功，结果请稍后刷新查看", None
+                return pending.get("actionType"), True, result_message, data  # 四元组：类型、成功、文案、数据
             except ValueError as e:  # 业务校验失败 — 如 Java 返回 info="订单已退款"
                 # 业务层明确拒绝（未执行写操作）：回滚状态允许用户修正后重试
                 try:
@@ -132,10 +133,10 @@ class PendingActionService:  # 待确认操作服务 — 类比 Java @Service，
                         token, self.STATUS_CONFIRMED, self.STATUS_PENDING)
                 except Exception:
                     pass  # 回滚失败：状态保持 CONFIRMED，该操作需重新发起（保守防重复执行）
-                return pending.get("actionType"), False, str(e)  # 失败但不删 pending — 用户可修正后重试
+                return pending.get("actionType"), False, str(e), None  # 失败但不删 pending — 用户可修正后重试
             except Exception:  # 系统异常 — 网络超时、Java 500 等
                 # executor 可能已部分执行写操作：保持 CONFIRMED 不回滚（重试被状态拒绝），防二次执行
-                return pending.get("actionType"), False, "系统处理异常，请稍后重试"  # 通用失败文案
+                return pending.get("actionType"), False, "系统处理异常，请稍后重试", None  # 通用失败文案
             finally:
                 # 无论结果如何释放「处理中」标记（允许后续重试）
                 await redis_service.clear_pending_executing(token)

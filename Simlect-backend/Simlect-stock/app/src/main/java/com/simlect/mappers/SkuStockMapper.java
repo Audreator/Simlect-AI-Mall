@@ -17,6 +17,8 @@ public interface SkuStockMapper {
 
     Integer selectTotalStockByProductId(@Param("productId") String productId);
 
+    java.util.List<SkuStock> selectTotalStockByProductIds(@Param("productIds") java.util.List<String> productIds);
+
     int upsert(@Param("productId") String productId,
                @Param("propertyValueIdHash") String propertyValueIdHash,
                @Param("stock") Integer stock);

@@ -185,6 +185,14 @@ public class ProductInfoServiceImpl implements ProductInfoService {
 		}
 		productInfo.setStatus(null);
 		productInfo.setCommendType(null);
+		// 管理端手工填写品牌并保存：非空直接视为已通过；显式清空则置为未设置
+		if (productInfo.getBrand() != null) {
+			String brand = productInfo.getBrand().trim();
+			productInfo.setBrand(brand);
+			productInfo.setBrandStatus(brand.isEmpty() ? 0 : 2);
+		} else if (isAdd) {
+			productInfo.setBrandStatus(0);
+		}
 		// 获取商品的最低价格
 		productInfo.setMinPrice(productSkuList.stream().map(ProductSku::getPrice).min(BigDecimal::compareTo).orElse(BigDecimal.ZERO));
 		// 获取商品的最高价格
@@ -437,6 +445,29 @@ public class ProductInfoServiceImpl implements ProductInfoService {
 				ragDataDTO,
 				MqIdempotencyKeys.ragProduct(productId),
 				MessageReliabilityLevelEnum.HIGH);
+	}
+
+	@Override
+	public void updateProductBrand(String productId, String brand, Integer brandStatus) {
+		ProductInfo existing = productInfoMapper.selectByProductId(productId);
+		if (existing == null) {
+			throw new BusinessException(ResponseCodeEnum.CODE_600);
+		}
+		String newBrand = brand == null ? existing.getBrand() : brand.trim();
+		boolean emptyBrand = newBrand == null || newBrand.isEmpty();
+		if (emptyBrand) {
+			newBrand = "";
+		}
+		// 显式状态优先；未显式指定时，空品牌置 0，非空视为待复核
+		int newStatus = brandStatus == null ? (emptyBrand ? 0 : 1) : brandStatus;
+		if (emptyBrand && newStatus == 2) {
+			newStatus = 0;
+		}
+		ProductInfo patch = new ProductInfo();
+		patch.setBrand(newBrand);
+		patch.setBrandStatus(newStatus);
+		productInfoMapper.updateByProductId(patch, productId);
+		writeProductInfo2ES(productId);
 	}
 
 	@Override

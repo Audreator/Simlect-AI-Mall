@@ -86,6 +86,11 @@ class AgentGraphState(TypedDict, total=False):
     intent: str | None  # 如 query_order / refund / product_consult（build_context 解析）
     intent_data: str | None  # 意图附带结构化数据（JSON 字符串，如订单号）
 
+    # ---------- 多子问题（P5）----------
+    multi_mode: bool  # 是否走多子问题分支（planner 决定）
+    multi_tasks: list[dict]  # planner 拆出的子任务（MultiTask 序列化）
+    multi_results: list[dict]  # 子 Agent 执行结果（TaskResult 序列化）
+
 
 def initial_state(agent_msg: dict, card: dict | None, user_text: str) -> AgentGraphState:
     """
@@ -125,6 +130,9 @@ def initial_state(agent_msg: dict, card: dict | None, user_text: str) -> AgentGr
         "category_switch_search": False,  # 尚未标记品类切换搜索
         "intent": None,  # 意图待 build_context 节点解析
         "intent_data": None,  # 意图附加数据空
+        "multi_mode": False,  # 默认单问题，planner 节点决定是否多问题
+        "multi_tasks": [],  # 子任务列表，planner 节点填充
+        "multi_results": [],  # 子 Agent 结果，multi_executor 节点填充
     }
 
 

@@ -87,6 +87,33 @@ export default defineConfig(({ mode }) => {
         }
       })
     ],
+    build: {
+      rolldownOptions: {
+        output: {
+          codeSplitting: {
+            groups: [
+              {
+                name: 'element-plus',
+                test: /node_modules[\\/](element-plus|@element-plus)[\\/]/,
+                maxSize: 400 * 1024,
+                priority: 20
+              },
+              {
+                name: 'vue-vendor',
+                test: /node_modules[\\/](vue|vue-router|pinia|@vue)[\\/]/,
+                priority: 15
+              },
+              {
+                name: 'vendor',
+                test: /node_modules[\\/]/,
+                maxSize: 400 * 1024,
+                priority: 10
+              }
+            ]
+          }
+        }
+      }
+    },
     resolve: {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url))

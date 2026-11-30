@@ -20,6 +20,48 @@ def _escape_wildcard(text: str) -> str:
     return text.replace("\\", "\\\\").replace("*", "\\*").replace("?", "\\?")
 
 
+def _product_filter_clauses(filters: dict | None) -> list[dict]:
+    """构建商品关键词检索的 ES 过滤子句（价格区间/品牌/分类）。"""
+
+    if not filters:
+        return []
+    clauses: list[dict] = []
+    min_price = filters.get("min_price")
+    max_price = filters.get("max_price")
+    if min_price is not None:
+        clauses.append({"range": {"maxPrice": {"gte": min_price}}})
+    if max_price is not None:
+        clauses.append({"range": {"minPrice": {"lte": max_price}}})
+    brand = filters.get("brand")
+    if brand:
+        clauses.append({"term": {"brand": str(brand)}})
+    category_id = filters.get("category_id")
+    if category_id:
+        clauses.append({"term": {"categoryId": str(category_id)}})
+    return clauses
+
+
+def _product_metadata_filter(filters: dict | None) -> dict | None:
+    """构建向量检索的 metadata 过滤（P3 写入 brand/categoryId/minPrice/maxPrice）。"""
+
+    if not filters:
+        return None
+    must: list[dict] = []
+    min_price = filters.get("min_price")
+    max_price = filters.get("max_price")
+    if min_price is not None:
+        must.append({"range": {"metadata.maxPrice": {"gte": min_price}}})
+    if max_price is not None:
+        must.append({"range": {"metadata.minPrice": {"lte": max_price}}})
+    brand = filters.get("brand")
+    if brand:
+        must.append({"term": {"metadata.brand": str(brand)}})
+    category_id = filters.get("category_id")
+    if category_id:
+        must.append({"term": {"metadata.categoryId": str(category_id)}})
+    return {"bool": {"must": must}} if must else None
+
+
 class RagRetriever:
 
     def __init__(self):
@@ -33,7 +75,8 @@ class RagRetriever:
 
     async def search_faq(self, query: str, top_k: int | None = None) -> str:
 
-        docs = await self._vector_search(query, "faq", top_k)
+        # FAQ 与文档知识分片一起检索；知识分片带来源信息
+        docs = await self._vector_search(query, ["faq", "knowledge_chunk"], top_k)
         if not docs:
             return ""
 
@@ -41,14 +84,24 @@ class RagRetriever:
         parts = []
         for d in docs:
             text = d.get("content") or d.get("text") or ""
-            if text and text not in seen:
-                seen.add(text)
-                parts.append(text)
+            if not text or text in seen:
+                continue
+            seen.add(text)
+            meta = d.get("metadata") or {}
+            source_name = meta.get("sourceName") or meta.get("docId")
+            heading = meta.get("headingPath")
+            source = " / ".join(str(x) for x in (source_name, heading) if x)
+            parts.append(f"[来源: {source}] {text}" if source else text)
         return "\n".join(parts)
 
-    async def search_product_vector_ids(self, query: str, limit: int) -> list[str]:
+    async def search_product_vector_ids(
+        self, query: str, limit: int, filters: dict | None = None
+    ) -> list[str]:
 
-        docs = await self._vector_search(query, "product", limit, threshold=0.4)
+        docs = await self._vector_search(query, "product", limit, threshold=0.4, filters=filters)
+        if filters and not docs:
+            # metadata 字段缺失或历史数据未回填时退化为召回后过滤
+            docs = await self._vector_search(query, "product", limit, threshold=0.4)
         ids = []
         for d in docs:
             meta = d.get("metadata") or {}
@@ -58,23 +111,28 @@ class RagRetriever:
                 ids.append(str(pid))
         return ids
 
-    async def search_product_keyword_ids(self, query: str, limit: int) -> list[str]:
+    async def search_product_keyword_ids(
+        self, query: str, limit: int, filters: dict | None = None
+    ) -> list[str]:
 
         breaker = circuit_registry.get_or_create("es", failure_threshold=3, recovery_timeout=30)
         if not breaker.allow_request() or not query.strip():
             return []
         try:
+            bool_query: dict = {
+                "should": [
+                    {"match": {"productName": {"query": query, "boost": 2}}},
+                    # wildcard 特殊字符转义：防用户输入 * ? 触发前导通配导致性能 DoS/语义错乱
+                    {"wildcard": {"productName.keyword": f"*{_escape_wildcard(query)}*"}},
+                ],
+                "minimum_should_match": 1,
+            }
+            filter_clauses = _product_filter_clauses(filters)
+            if filter_clauses:
+                bool_query["filter"] = filter_clauses
             body = {
                 "size": min(max(limit, 1), 50),
-                "query": {
-                    "bool": {
-                        "should": [
-                            {"match": {"productName": {"query": query, "boost": 2}}},
-                            # wildcard 特殊字符转义：防用户输入 * ? 触发前导通配导致性能 DoS/语义错乱
-                            {"wildcard": {"productName.keyword": f"*{_escape_wildcard(query)}*"}},
-                        ]
-                    }
-                },
+                "query": {"bool": bool_query},
                 "_source": ["productId"],
             }
 
@@ -93,9 +151,10 @@ class RagRetriever:
     async def _vector_search(
         self,
         query: str,
-        data_type: str,
+        data_type: str | list[str],
         top_k: int | None = None,
         threshold: float | None = None,
+        filters: dict | None = None,
     ) -> list[dict]:
 
         settings = get_settings()
@@ -108,19 +167,20 @@ class RagRetriever:
         vector = await embed_text(query)
         if not vector:
             return []
+        data_types = [data_type] if isinstance(data_type, str) else list(data_type)
+        must: list[dict] = [{"terms": {"metadata.dataType": data_types}}]
+        metadata_filter = _product_metadata_filter(filters)
+        if metadata_filter:
+            must.append(metadata_filter)
         try:
             body = {
                 "size": k,
                 "knn": {
-                    "field": "content_vector",
+                    "field": "embedding",
                     "query_vector": vector,
                     "k": k,
                     "num_candidates": k * 2,
-                    "filter": {
-                        "bool": {
-                            "must": [{"term": {"metadata.dataType": data_type}}]
-                        }
-                    },
+                    "filter": {"bool": {"must": must}},
                 },
                 "_source": ["content", "metadata", "text"],
             }
@@ -131,7 +191,7 @@ class RagRetriever:
                 )
                 if resp.status_code == 404:
 
-                    body["knn"]["field"] = "vector"
+                    body["knn"]["field"] = "content_vector"
                     resp = await client.post(
                         self._es_url(f"/{settings.es_index}/_search"),
                         json=body,

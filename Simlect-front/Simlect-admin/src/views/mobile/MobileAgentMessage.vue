@@ -29,8 +29,14 @@
           <span class="m-tag" :class="statusClass(row.status)">{{ statusText(row.status) }}</span>
           <!-- [zh] 开始标签 `<span>` -->
           <span v-if="row.bizType" class="msg-biz">{{ row.bizType }}</span>
-          <!-- [zh] 开始标签 `<button>` -->
-          <button type="button" class="msg-del" @click="delRow(row)">删除</button>
+          <!-- [zh] 开始标签 `<div>` -->
+          <div class="msg-actions">
+            <!-- [zh] 开始标签 `<button>` -->
+            <button type="button" class="msg-detail" @click="showDetail(row)">详情</button>
+            <!-- [zh] 开始标签 `<button>` -->
+            <button type="button" class="msg-del" @click="delRow(row)">删除</button>
+          <!-- [zh] 闭合标签 `</div>` -->
+          </div>
         <!-- [zh] 闭合标签 `</div>` -->
         </div>
         <!-- [zh] 开始标签 `<p>` -->
@@ -62,10 +68,13 @@
     </div>
   <!-- [zh] 闭合标签 `</div>` -->
   </div>
+  <!-- [zh] 开始标签 `<AgentMessageDetailDialog>` -->
+  <AgentMessageDetailDialog v-model:visible="detailVisible" :row="detailRow" />
 </template>
 
 <script setup>
 import { ref, getCurrentInstance, onMounted, onUnmounted } from 'vue'
+import AgentMessageDetailDialog from '../setting/AgentMessageDetailDialog.vue'
 
 const { proxy } = getCurrentInstance()
 const userId = ref('')
@@ -75,6 +84,8 @@ const pageTotal = ref(1)
 const loading = ref(false)
 const finished = ref(false)
 const sentinel = ref(null)
+const detailVisible = ref(false)
+const detailRow = ref({})
 let observer = null
 
 const clip = (t) => (!t ? '—' : String(t).length > 140 ? String(t).slice(0, 140) + '…' : String(t))
@@ -109,6 +120,11 @@ const loadList = async (reset = false) => {
 }
 
 const reload = () => loadList(true)
+
+const showDetail = (row) => {
+  detailRow.value = row
+  detailVisible.value = true
+}
 
 const delRow = (row) => {
   proxy.Confirm({
@@ -250,10 +266,38 @@ onUnmounted(() => {
     /* [zh] 样式规则 `}` */
     }
 
-    /* [zh] 样式规则 `.msg-del {` */
-    .msg-del {
+    /* [zh] 样式规则 `.msg-actions {` */
+    .msg-actions {
       /* [zh] 样式规则 `margin-left: auto;` */
       margin-left: auto;
+      /* [zh] 样式规则 `display: inline-flex;` */
+      display: inline-flex;
+      /* [zh] 样式规则 `align-items: center;` */
+      align-items: center;
+      /* [zh] 样式规则 `gap: 10px;` */
+      gap: 10px;
+    /* [zh] 样式规则 `}` */
+    }
+
+    /* [zh] 样式规则 `.msg-detail {` */
+    .msg-detail {
+      /* [zh] 样式规则 `border: none;` */
+      border: none;
+      /* [zh] 样式规则 `background: transparent;` */
+      background: transparent;
+      /* [zh] 样式规则 `color: var(--primary);` */
+      color: var(--primary);
+      /* [zh] 样式规则 `font-size: 12px;` */
+      font-size: 12px;
+      /* [zh] 样式规则 `cursor: pointer;` */
+      cursor: pointer;
+      /* [zh] 样式规则 `padding: 0;` */
+      padding: 0;
+    /* [zh] 样式规则 `}` */
+    }
+
+    /* [zh] 样式规则 `.msg-del {` */
+    .msg-del {
       /* [zh] 样式规则 `border: none;` */
       border: none;
       /* [zh] 样式规则 `background: transparent;` */
@@ -264,6 +308,8 @@ onUnmounted(() => {
       font-size: 12px;
       /* [zh] 样式规则 `cursor: pointer;` */
       cursor: pointer;
+      /* [zh] 样式规则 `padding: 0;` */
+      padding: 0;
     /* [zh] 样式规则 `}` */
     }
   /* [zh] 样式规则 `}` */

@@ -5,7 +5,8 @@ import java.util.Optional;
 
 public enum RagDataTypeEnum {
     PRODUCT("product", "商品数据"),
-    FAQ("faq", "FAQ数据");
+    FAQ("faq", "FAQ数据"),
+    KNOWLEDGE_CHUNK("knowledge_chunk", "知识库文档分片");
 
     private String type;
 

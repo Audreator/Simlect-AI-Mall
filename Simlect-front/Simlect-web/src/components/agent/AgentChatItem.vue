@@ -15,7 +15,12 @@
       <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
       <template v-else>
       <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
-      <template v-if="productList?.length">
+      <template v-if="multiResultPayload">
+        <!-- [zh] 多子问题复合卡片：按 blocks 顺序渲染文本/商品/订单 -->
+        <AgentMultiResult :data="multiResultPayload" />
+      </template>
+      <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
+      <template v-else-if="productList?.length">
         <!-- [zh] 开始标签 `<MarkdownContent>` -->
         <MarkdownContent
           v-if="productIntro"
@@ -86,8 +91,14 @@ import { Service } from '@element-plus/icons-vue';
 import MarkdownContent from '@/components/common/MarkdownContent.vue';
 import AgentProductList from '@/components/agent/AgentProductList.vue';
 import AgentOrderList from '@/components/agent/AgentOrderList.vue';
+import AgentMultiResult from '@/components/agent/AgentMultiResult.vue';
 import AgentConfirmCard, { type ActionConfirmCardData } from '@/components/agent/AgentConfirmCard.vue';
-import { cleanAgentActionStreamText, containsAgentTable, stripEmbeddedProductJson } from '@/utils/agentMessageRender';
+import {
+  cleanAgentActionStreamText,
+  containsAgentTable,
+  normalizeMultiResultPayload,
+  stripEmbeddedProductJson
+} from '@/utils/agentMessageRender';
 
 const props = defineProps<{
   data: Record<string, any>;
@@ -172,6 +183,13 @@ const onActionCardUpdated = (card: ActionConfirmCardData) => {
   actionConfirmCard.value = card;
 };
 
+const multiResultPayload = computed(() => {
+  if (isStreaming.value) return null;
+  // 已取消且没有任何正文：保持「已取消回复」，不要降级出默认 intro
+  if (messageStatus.value === 0 && !(props.data.assistantMessage || '').trim()) return null;
+  return normalizeMultiResultPayload(props.data.assistantMessage, props.data.bizType);
+});
+
 const productSearchPayload = computed(() => {
   if (isStreaming.value) return null;
   const raw = props.data.assistantMessage;
@@ -239,6 +257,7 @@ const isOrderSearchEmpty = computed(() => {
 const streamText = computed(() => cleanAgentActionStreamText(props.data.assistantMessage));
 
 const displayText = computed(() => {
+  if (multiResultPayload.value) return '';
   if (productList.value?.length || orderList.value?.length) return '';
   if (actionConfirmCard.value) return '';
   if (isProductSearchEmpty.value || isOrderSearchEmpty.value) return '';
@@ -271,6 +290,7 @@ const showAi = computed(() => {
   if (props.waiting) return true;
   if (isStreaming.value) return true;
   if (messageStatus.value === 3) return hasRenderableContent.value;
+  if (multiResultPayload.value) return true;
   if (productList.value?.length || orderList.value?.length) return true;
   if (actionConfirmCard.value) return true;
   if (isProductSearchEmpty.value || isOrderSearchEmpty.value) return true;
@@ -282,6 +302,7 @@ const hasRenderableContent = computed(
   () =>
     !!(productList.value?.length ||
       orderList.value?.length ||
+      multiResultPayload.value ||
       actionConfirmCard.value ||
       isProductSearchEmpty.value ||
       isOrderSearchEmpty.value ||
@@ -295,6 +316,7 @@ const isWideBubble = computed(
     !!(
       productList.value?.length ||
       orderList.value?.length ||
+      multiResultPayload.value ||
       actionConfirmCard.value ||
       isProductSearchEmpty.value ||
       isOrderSearchEmpty.value ||

@@ -376,7 +376,12 @@ const dispatchSend = async (text: string) => {
     const isProductPage = /^\/product\/\d+$/.test(path);
     const fromProduct = pendingProduct.value !== null || isProductPage;
     const consultProductId = fromProduct ? resolveConsultProductId() : undefined;
-    const data = await agentApi.sendMessage(text, fromProduct, consultProductId);
+    const data = await agentApi.sendMessage(
+      text,
+      fromProduct,
+      consultProductId,
+      isDesktop.value ? 'pc' : 'mobile'
+    );
     if (!data?.messageId) {
       toast.error('发送失败，请重试');
       return false;

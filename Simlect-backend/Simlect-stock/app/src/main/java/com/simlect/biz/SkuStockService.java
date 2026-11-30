@@ -54,6 +54,33 @@ public class SkuStockService {
         return total == null ? 0 : total;
     }
 
+    /**
+     * 批量查询商品可用总库存（sku_stock 求和），不存在的商品返回 0。
+     */
+    public java.util.Map<String, Integer> batchTotals(List<String> productIds) {
+        java.util.Map<String, Integer> result = new java.util.LinkedHashMap<>();
+        if (productIds == null || productIds.isEmpty()) {
+            return result;
+        }
+        java.util.Set<String> unique = new java.util.LinkedHashSet<>();
+        for (String productId : productIds) {
+            if (StringUtils.hasText(productId)) {
+                unique.add(productId);
+                result.putIfAbsent(productId, 0);
+            }
+        }
+        if (unique.isEmpty()) {
+            return result;
+        }
+        List<SkuStock> rows = skuStockMapper.selectTotalStockByProductIds(new java.util.ArrayList<>(unique));
+        if (rows != null) {
+            for (SkuStock row : rows) {
+                result.put(row.getProductId(), row.getStock() == null ? 0 : row.getStock());
+            }
+        }
+        return result;
+    }
+
     public com.simlect.entity.vo.PaginationResultVO<SkuStockDTO> listLessThan(Integer pageNo, Integer pageSize, Integer threshold) {
         int th = threshold == null ? 10 : threshold;
         int size = pageSize == null ? 15 : pageSize;

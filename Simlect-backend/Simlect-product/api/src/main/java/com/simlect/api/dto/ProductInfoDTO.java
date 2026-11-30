@@ -51,4 +51,7 @@ public class ProductInfoDTO {
     @Field(type = FieldType.Integer)
     private Integer totalSale;
 
+    @Field(type = FieldType.Keyword)
+    private String brand;
+
 }

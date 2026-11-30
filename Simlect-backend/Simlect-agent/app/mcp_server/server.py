@@ -223,6 +223,54 @@ async def propose_recomment(  # 追评提案 handler — [WRITE]
     return _text(await tools.propose_recomment(userId, orderId, reCommentContent))  # 委托给业务层
 
 
+@mcp.tool(name="LIST_ADDRESSES", description="[READ] 查询当前用户的收货地址列表")
+async def list_addresses(userId: str) -> str:
+    return _text(await tools.list_addresses(userId))
+
+
+@mcp.tool(name="RESOLVE_SKU", description="[READ] 解析商品 SKU；返回 propertyValueIds、价格和库存")
+async def resolve_sku(
+    userId: str,
+    productId: str,
+    selections: dict | None = None,
+    propertyValueIds: str | None = None,
+) -> str:
+    return _text(
+        await tools.resolve_sku(userId, productId, selections, propertyValueIds)
+    )
+
+
+@mcp.tool(name="PROPOSE_PLACE_ORDER", description="[WRITE] 下单提案；必须由用户二次确认后才创建订单")
+async def propose_place_order(
+    userId: str,
+    productId: str,
+    propertyValueIds: str,
+    buyCount: int,
+    addressId: str | None = None,
+    preferCheckout: bool = False,
+) -> str:
+    return _text(
+        await tools.propose_place_order(
+            userId,
+            productId,
+            propertyValueIds,
+            buyCount,
+            addressId,
+            preferCheckout,
+        )
+    )
+
+
+@mcp.tool(name="QUERY_SIGN_STATUS", description="[READ] 查询用户指定月份的签到状态")
+async def query_sign_status(userId: str, yearMonth: str | None = None) -> str:
+    return _text(await tools.query_sign_status(userId, yearMonth))
+
+
+@mcp.tool(name="PROPOSE_SIGN_IN", description="[WRITE] 签到提案；必须由用户二次确认后才执行签到")
+async def propose_sign_in(userId: str) -> str:
+    return _text(await tools.propose_sign_in(userId))
+
+
 def main() -> None:  # 进程入口函数 — python -m app.mcp_server 时调用
     # 构造 FastMCP 的 Streamable HTTP ASGI app，外包令牌鉴权中间件后交给 uvicorn
     inner = mcp.streamable_http_app() if hasattr(mcp, "streamable_http_app") else mcp.http_app()  # 兼容新旧 SDK API

@@ -25,6 +25,11 @@ const Api = {
     deleteProduct: "/productInfo/deleteProduct",
     commendProduct: "/productInfo/commendProduct",
 
+    loadBrandReview: "/productInfo/brand/loadReviewList",
+    approveBrand: "/productInfo/brand/approve",
+    rejectBrand: "/productInfo/brand/reject",
+    batchApproveBrand: "/productInfo/brand/batchApprove",
+
     loadOrderStatus: "/order/loadOrderStatus",
     loadOrder: "/order/loadOrder",
     getLogistics: "/order/getLogistics",
@@ -56,6 +61,9 @@ const Api = {
 
     loadUser: "/user/loadUser",
     changeStatus: "/user/changeStatus",
+    userAiProfileGet: "/user/aiProfile/get",
+    userAiProfileRefresh: "/user/aiProfile/refresh",
+    userAiProfileClear: "/user/aiProfile/clear",
 
     saveSysSaveLogistics: "/setting/saveLogistics",
     getSysLogistics: "/setting/getLogistics",
@@ -67,6 +75,13 @@ const Api = {
     loadRagQuestion: "/rag/loadRagQuestion",
     saveRagQuestion: "/rag/saveRagQuestion",
     delRagQuestion: "/rag/delRagQuestion",
+
+    ragDocumentUpload: "/rag/document/upload",
+    ragDocumentLoadBatches: "/rag/document/loadBatches",
+    ragDocumentLoadDocs: "/rag/document/loadDocs",
+    ragDocumentGetChunks: "/rag/document/getChunks",
+    ragDocumentRetry: "/rag/document/retry",
+    ragDocumentDelete: "/rag/document/delete",
 
     getTodayData: "/home/getTodayData",
     loadWeeklyStatisticsData: "/home/loadWeeklyStatisticsData",

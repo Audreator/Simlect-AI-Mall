@@ -48,6 +48,8 @@ public interface ProductInfoService {
 
 	void commendProduct(@NotNull String productId, @NotNull Integer commendType);
 
+	void updateProductBrand(@NotEmpty String productId, String brand, Integer brandStatus);
+
 	void updateTotalSale(List<String> productIdList);
 
 	void updateTotalSaleByCount(java.util.Map<String, Integer> productSaleMap);

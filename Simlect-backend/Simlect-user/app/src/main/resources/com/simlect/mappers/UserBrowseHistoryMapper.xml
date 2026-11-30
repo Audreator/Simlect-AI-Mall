@@ -8,10 +8,11 @@
 		<result column="user_id" property="userId"  />
 		<result column="product_id" property="productId"  />
 		<result column="browse_time" property="browseTime"  />
+		<result column="browse_count" property="browseCount"  />
 	</resultMap>
 
 	<sql id="base_column_list">
-		 u.history_id,u.user_id,u.product_id,u.browse_time
+		 u.history_id,u.user_id,u.product_id,u.browse_time,u.browse_count
 	</sql>
 
 	<sql id="base_condition_filed">
@@ -79,6 +80,9 @@
 <if test="bean.browseTime != null">
 				 browse_time,
 			</if>
+<if test="bean.browseCount != null">
+				 browse_count,
+			</if>
 		 </trim>
 		 <trim prefix="values (" suffix=")" suffixOverrides="," >
 <if test="bean.historyId!=null">
@@ -92,6 +96,9 @@
 			</if>
 <if test="bean.browseTime!=null">
 				 #{bean.browseTime},
+			</if>
+<if test="bean.browseCount!=null">
+				 #{bean.browseCount},
 			</if>
 		 </trim>
 	</insert>
@@ -111,6 +118,9 @@
 <if test="bean.browseTime != null">
 				 browse_time,
 			</if>
+<if test="bean.browseCount != null">
+				 browse_count,
+			</if>
 		 </trim>
 		 <trim prefix="values (" suffix=")" suffixOverrides=",">
 <if test="bean.historyId!=null">
@@ -125,6 +135,9 @@
 <if test="bean.browseTime!=null">
 				 #{bean.browseTime},
 			</if>
+<if test="bean.browseCount!=null">
+				 #{bean.browseCount},
+			</if>
 		 </trim>
 		 on DUPLICATE key update
 		 <trim prefix="" suffix="" suffixOverrides=",">
@@ -136,6 +149,9 @@
 			</if>
 			<if test="bean.browseTime!=null">
 				 browse_time = VALUES(browse_time),
+			</if>
+			<if test="bean.browseCount!=null">
+				 browse_count = VALUES(browse_count),
 			</if>
 		 </trim>
 	</insert>
@@ -154,6 +170,9 @@
 			</if>
 			<if test="bean.browseTime != null">
 				 browse_time = #{bean.browseTime},
+			</if>
+			<if test="bean.browseCount != null">
+				 browse_count = #{bean.browseCount},
 			</if>
 		 </set>
 		 <include refid="query_condition" />
@@ -176,6 +195,9 @@
 			<if test="bean.browseTime != null">
 				 browse_time = #{bean.browseTime},
 			</if>
+			<if test="bean.browseCount != null">
+				 browse_count = #{bean.browseCount},
+			</if>
 		 </set>
 		 where history_id=#{historyId}
 	</update>
@@ -184,6 +206,20 @@
 	</delete>
 	<select id="selectByHistoryId" resultMap="base_result_map" >
 		select <include refid="base_column_list" /> from user_browse_history u where history_id=#{historyId}
+	</select>
+
+	<insert id="recordBrowseUpsert">
+		INSERT INTO user_browse_history (user_id, product_id, browse_time, browse_count)
+		VALUES (#{userId}, #{productId}, #{browseTime}, 1)
+		ON DUPLICATE KEY UPDATE browse_count = browse_count + 1, browse_time = VALUES(browse_time)
+	</insert>
+
+	<select id="selectTopByUserId" resultMap="base_result_map" >
+		select <include refid="base_column_list" />
+		from user_browse_history u
+		where u.user_id = #{userId}
+		order by u.browse_count desc, u.browse_time desc
+		limit #{limit}
 	</select>
 
 </mapper>

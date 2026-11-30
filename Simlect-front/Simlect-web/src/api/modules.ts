@@ -112,10 +112,21 @@ export const couponApi = {
     request.postForm('/discountCoupon/getDiscountCouponDetail', { couponId })
 };
 
+export interface AgentConfirmData {
+  orderId?: string;
+  payOrderId?: string;
+  amount?: number | string;
+  redirectUrl?: string;
+  handoff?: string;
+  addressId?: string;
+  signed?: boolean;
+  items?: Record<string, unknown>[];
+}
+
 export const agentApi = {
   loadHistoryMessage: (params: Record<string, unknown>) => request.postForm('/agent/loadHistoryMessage', params),
-  sendMessage: (message: string, fromProduct?: boolean, consultProductId?: string) =>
-    request.postForm('/agent/sendMessage', { message, fromProduct, consultProductId }),
+  sendMessage: (message: string, fromProduct?: boolean, consultProductId?: string, clientType?: string) =>
+    request.postForm('/agent/sendMessage', { message, fromProduct, consultProductId, clientType }),
   cancelMessage: (messageId: number, assistantMessage?: string) =>
     request.postForm('/agent/cancelMessage', { messageId, assistantMessage }),
   clearProductConsult: () => request.postForm('/agent/clearProductConsult', {}),
@@ -126,10 +137,12 @@ export const agentApi = {
       {}
     ),
   confirmAction: (actionToken: string) =>
-    request.postForm<{ actionType?: string; success?: boolean; resultMessage?: string }>(
-      '/agent/confirmAction',
-      { actionToken }
-    ),
+    request.postForm<{
+      actionType?: string;
+      success?: boolean;
+      resultMessage?: string;
+      data?: AgentConfirmData | null;
+    }>('/agent/confirmAction', { actionToken }),
   cancelAction: (actionToken: string) => request.postForm('/agent/cancelAction', { actionToken })
 };
 

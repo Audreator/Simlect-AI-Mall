@@ -43,7 +43,7 @@ async def test_confirm_success_deletes_pending(service):
     redis = _redis_stub()
     with patch.object(service, "load_owned", AsyncMock(return_value=pending)):
         with patch("app.services.pending_action_service.redis_service", redis):
-            action_type, ok, msg = await service.confirm("u1", "act_test", executor)
+            action_type, ok, msg, data = await service.confirm("u1", "act_test", executor)
 
     assert action_type == "CONFIRM_RECEIPT"
     assert ok is True
@@ -65,7 +65,7 @@ async def test_confirm_delete_failed_status_already_confirmed(service):
     redis.delete_pending_action = AsyncMock(side_effect=RuntimeError("redis down"))
     with patch.object(service, "load_owned", AsyncMock(return_value=pending)):
         with patch("app.services.pending_action_service.redis_service", redis):
-            action_type, ok, msg = await service.confirm("u1", "act_del", executor)
+            action_type, ok, msg, data = await service.confirm("u1", "act_del", executor)
 
     assert ok is False
     assert "刷新" in msg
@@ -89,7 +89,7 @@ async def test_confirm_failure_rolls_back_status(service):
     redis = _redis_stub()
     with patch.object(service, "load_owned", AsyncMock(return_value=pending)):
         with patch("app.services.pending_action_service.redis_service", redis):
-            action_type, ok, msg = await service.confirm("u1", "act_fail", executor)
+            action_type, ok, msg, data = await service.confirm("u1", "act_fail", executor)
 
     assert action_type == "REFUND"
     assert ok is False
@@ -109,7 +109,7 @@ async def test_confirm_system_error_keeps_confirmed(service):
     redis = _redis_stub()
     with patch.object(service, "load_owned", AsyncMock(return_value=pending)):
         with patch("app.services.pending_action_service.redis_service", redis):
-            action_type, ok, msg = await service.confirm("u1", "act_sys", executor)
+            action_type, ok, msg, data = await service.confirm("u1", "act_sys", executor)
 
     assert ok is False
     assert "系统处理异常" in msg

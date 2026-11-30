@@ -17,6 +17,9 @@ READ_TOOLS = frozenset({
     "QUERY_LOGISTICS",  # 物流
     "QUERY_COMMENT",  # 评价查询
     "QUERY_USER_COUPONS",  # 用户优惠券
+    "LIST_ADDRESSES",  # 地址列表
+    "RESOLVE_SKU",  # SKU 解析
+    "QUERY_SIGN_STATUS",  # 签到状态
 })
 
 # 写操作「提案」工具：生成确认卡片，不直接改库
@@ -25,6 +28,8 @@ WRITE_TOOLS = frozenset({
     "PROPOSE_CONFIRM_RECEIPT",  # 提案确认收货
     "PROPOSE_PRODUCT_REVIEW",  # 提案商品评价
     "PROPOSE_RECOMMENT",  # 提案追评
+    "PROPOSE_PLACE_ORDER",  # 提案下单
+    "PROPOSE_SIGN_IN",  # 提案签到
 })
 
 # 并集：所有允许调用的工具名

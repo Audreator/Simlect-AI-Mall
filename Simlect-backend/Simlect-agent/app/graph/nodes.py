@@ -49,6 +49,7 @@ entry_guard
 
 from __future__ import annotations  # 允许在类型注解里引用尚未定义的类名（类似 Java 前向声明）
 
+import json  # 复合卡片 MULTI_RESULT 序列化
 import re  # Python 标准库正则，用于从用户评价文本解析星级
 
 import structlog  # 结构化日志库（类比 SLF4J + MDC，key-value 字段便于检索）
@@ -64,6 +65,8 @@ from app.services import agent_runtime as rt  # 智能体运行时：LLM 绑定�
 from app.services.message_service import agent_message_service  # 消息表读写（中断保存等）
 from app.services.mcp_tool_router import mcp_tool_router
 from app.services.sensitive_word_service import sensitive_word_service  # 输出侧敏感词过滤  # MCP 工具路由：转发到 Java 后端
+from app.services import multi_agent_service  # 多子问题：planner / 子 Agent / 汇总模块
+from app.services.multi_agent_service import MultiPlan, MultiTask, TaskResult  # 多子问题数据载体
 from app.services.product_service import is_similar_or_recommend_request  # 判断用户是否在要「找类似/推荐」
 from app.domain.intent.classifier import resolve_intent  # 意图分类主入口（规则 + 模型）
 from app.domain.intent.types import IntentKind  # 意图枚举（查订单、退款、商品咨询等）
@@ -341,6 +344,90 @@ async def build_context_node(state: AgentGraphState) -> dict:
         "react_round": 0,                   # 重置 ReAct 轮次计数
         "pending_tool_calls": [],           # 清空待执行工具队列
         "route": "agent_loop",              # 下一跳：Agent 主循环
+    }
+
+
+async def planner_node(state: AgentGraphState) -> dict:
+    """【多子问题节点】拆解用户问题：单问题走原 agent_loop，多问题走 multi_executor。
+
+    规则优先（连接词/多问号/多意图），不确定时调用轻量 LLM；
+    含写操作或拆解不安全时整体回退单 Agent。
+    """
+    if state.get("cancelled") or state.get("finished"):  # 上游已取消/已结束
+        await redis_service.clear_bound_message_id(state["user_id"])
+        return {"route": "end"}
+
+    user_id = state["user_id"]
+    user_text = state.get("user_text") or ""
+    plan = await multi_agent_service.plan_tasks(
+        user_id, user_text, state.get("llm_messages") or []
+    )
+    if not plan.need_split:  # 单问题：保持原流程，行为不变
+        return {"multi_mode": False, "multi_tasks": [], "route": "agent_loop"}
+
+    logger.info(
+        "multi_plan_ready",
+        user_id=user_id,
+        message_id=state["message_id"],
+        task_count=len(plan.tasks),
+        note=plan.note or None,
+    )
+    return {
+        "multi_mode": True,
+        "multi_tasks": [task.to_dict() for task in plan.tasks],
+        "route": "multi_executor",
+    }
+
+
+async def multi_executor_node(state: AgentGraphState) -> dict:
+    """【多子问题节点】执行只读子 Agent：独立任务并行、依赖任务按波次串行。"""
+    if state.get("cancelled") or state.get("finished"):
+        await redis_service.clear_bound_message_id(state["user_id"])
+        return {"cancelled": True, "finished": True, "route": "end"}
+
+    plan = MultiPlan(
+        need_split=True,
+        tasks=[MultiTask(**task) for task in state.get("multi_tasks") or []],
+    )
+    results = await multi_agent_service.run_tasks(plan, state)
+    if any(result.task_id == multi_agent_service.CANCELLED_TASK_ID for result in results):
+        await redis_service.clear_bound_message_id(state["user_id"])
+        return {"cancelled": True, "finished": True, "route": "end"}
+
+    logger.info(
+        "multi_tasks_done",
+        user_id=state["user_id"],
+        message_id=state["message_id"],
+        result_count=len(results),
+        failed=sum(1 for result in results if result.error),
+    )
+    return {
+        "multi_results": [result.to_dict() for result in results],
+        "route": "multi_synthesize",
+    }
+
+
+async def multi_synthesize_node(state: AgentGraphState) -> dict:
+    """【多子问题节点】主模型流式汇总子结果，输出一条 MULTI_RESULT 复合卡片。"""
+    if state.get("cancelled") or state.get("finished"):
+        await redis_service.clear_bound_message_id(state["user_id"])
+        return {"cancelled": True, "finished": True, "route": "end"}
+
+    results = [TaskResult(**item) for item in state.get("multi_results") or []]
+    payload, _streamed = await multi_agent_service.synthesize(
+        state.get("user_text") or "", results, state
+    )
+    if payload is None:  # 汇总阶段被取消
+        await redis_service.clear_bound_message_id(state["user_id"])
+        return {"cancelled": True, "finished": True, "route": "end"}
+
+    return {
+        # chunks 使用 operator.add 追加；复合卡片 JSON 落库/推前端，避免当纯文本渲染
+        "chunks": [json.dumps(payload, ensure_ascii=False)],
+        "biz_type": "multi_result",
+        "biz_data": json.dumps({"taskCount": len(results)}, ensure_ascii=False),
+        "assistant_cards": None,
+        "route": "finalize",
     }
 
 
@@ -1010,15 +1097,17 @@ async def finalize_node(state: AgentGraphState) -> dict:
         messages = list(state.get("llm_messages") or [])  # 完整 LLM 对话上下文
         full_text = "".join(chunks)  # 拼接成完整助手正文
         tools_called = state.get("tools_called") or []  # 本轮实际调过的工具
-        guarded = output_guard.validate_no_false_completion(full_text, tools_called)  # 输出护栏校验
-        if guarded != full_text:  # 护栏改写了文本（检测到虚假完结话术）
-            chunks = [guarded]  # 用改写后的文本替换
-            full_text = guarded
-        # 输出侧敏感词过滤（防 LLM 生成违规内容落到最终回复/入库）
-        filtered = await sensitive_word_service.replace(full_text)
-        if filtered != full_text:
-            chunks = [filtered]
-            full_text = filtered
+        # 多子问题复合卡片是结构化 JSON，跳过文本护栏/敏感词改写，避免破坏 JSON 结构
+        if state.get("biz_type") != "multi_result":
+            guarded = output_guard.validate_no_false_completion(full_text, tools_called)  # 输出护栏校验
+            if guarded != full_text:  # 护栏改写了文本（检测到虚假完结话术）
+                chunks = [guarded]  # 用改写后的文本替换
+                full_text = guarded
+            # 输出侧敏感词过滤（防 LLM 生成违规内容落到最终回复/入库）
+            filtered = await sensitive_word_service.replace(full_text)
+            if filtered != full_text:
+                chunks = [filtered]
+                full_text = filtered
 
         resolved_cards = await rt.finalize_agent_response(  # 核心：写 DB、推 WS done、附业务卡片
             agent_msg,

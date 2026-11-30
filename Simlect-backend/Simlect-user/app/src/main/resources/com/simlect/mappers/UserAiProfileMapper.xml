@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.simlect.mappers.UserAiProfileMapper">
+
+    <resultMap id="base_result_map" type="com.simlect.entity.po.UserAiProfile">
+        <id column="user_id" property="userId"/>
+        <result column="profile_json" property="profileJson"/>
+        <result column="profile_text" property="profileText"/>
+        <result column="version" property="version"/>
+        <result column="source_hash" property="sourceHash"/>
+        <result column="model" property="model"/>
+        <result column="last_refresh_time" property="lastRefreshTime"/>
+        <result column="update_time" property="updateTime"/>
+    </resultMap>
+
+    <sql id="base_column_list">
+        u.user_id,u.profile_json,u.profile_text,u.version,u.source_hash,u.model,u.last_refresh_time,u.update_time
+    </sql>
+
+    <select id="selectByUserId" resultMap="base_result_map">
+        SELECT <include refid="base_column_list"/> FROM user_ai_profile u WHERE u.user_id = #{userId}
+    </select>
+
+    <insert id="insertOrUpdateProfile" parameterType="com.simlect.entity.po.UserAiProfile">
+        INSERT INTO user_ai_profile (user_id, profile_json, profile_text, version, source_hash, model,
+                                     last_refresh_time, update_time)
+        VALUES (#{bean.userId}, #{bean.profileJson}, #{bean.profileText}, 1, #{bean.sourceHash}, #{bean.model},
+                NOW(), NOW())
+        ON DUPLICATE KEY UPDATE
+            profile_json = VALUES(profile_json),
+            profile_text = VALUES(profile_text),
+            version = version + 1,
+            source_hash = VALUES(source_hash),
+            model = VALUES(model),
+            last_refresh_time = NOW(),
+            update_time = NOW()
+    </insert>
+
+    <delete id="deleteByUserId">
+        DELETE FROM user_ai_profile WHERE user_id = #{userId}
+    </delete>
+
+    <update id="invalidateRefresh">
+        UPDATE user_ai_profile SET last_refresh_time = NULL, update_time = NOW() WHERE user_id = #{userId}
+    </update>
+
+</mapper>

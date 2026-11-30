@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.simlect.mappers.RagImportBatchMapper">
+
+    <sql id="base_column_list">
+        b.batch_id, b.total_files, b.success_files, b.failed_files, b.status,
+        b.created_by, b.create_time, b.update_time
+    </sql>
+
+    <sql id="query_condition">
+        <where>
+            <if test="query.batchId != null and query.batchId != ''">
+                and b.batch_id = #{query.batchId}
+            </if>
+            <if test="query.status != null">
+                and b.status = #{query.status}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByBatchId" resultType="com.simlect.entity.po.RagImportBatch">
+        select <include refid="base_column_list"/> from rag_import_batch b where b.batch_id = #{batchId}
+    </select>
+
+    <select id="selectList" resultType="com.simlect.entity.po.RagImportBatch">
+        select <include refid="base_column_list"/> from rag_import_batch b
+        <include refid="query_condition"/>
+        <if test="query.orderBy != null">
+            order by ${query.orderBy}
+        </if>
+        <if test="query.simplePage != null">
+            limit #{query.simplePage.start}, #{query.simplePage.end}
+        </if>
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(1) from rag_import_batch b
+        <include refid="query_condition"/>
+    </select>
+
+    <insert id="insert" parameterType="com.simlect.entity.po.RagImportBatch">
+        insert into rag_import_batch
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="bean.batchId != null">batch_id,</if>
+            <if test="bean.totalFiles != null">total_files,</if>
+            <if test="bean.successFiles != null">success_files,</if>
+            <if test="bean.failedFiles != null">failed_files,</if>
+            <if test="bean.status != null">status,</if>
+            <if test="bean.createdBy != null">created_by,</if>
+            <if test="bean.createTime != null">create_time,</if>
+            <if test="bean.updateTime != null">update_time,</if>
+        </trim>
+        <trim prefix="values (" suffix=")" suffixOverrides=",">
+            <if test="bean.batchId != null">#{bean.batchId},</if>
+            <if test="bean.totalFiles != null">#{bean.totalFiles},</if>
+            <if test="bean.successFiles != null">#{bean.successFiles},</if>
+            <if test="bean.failedFiles != null">#{bean.failedFiles},</if>
+            <if test="bean.status != null">#{bean.status},</if>
+            <if test="bean.createdBy != null">#{bean.createdBy},</if>
+            <if test="bean.createTime != null">#{bean.createTime},</if>
+            <if test="bean.updateTime != null">#{bean.updateTime},</if>
+        </trim>
+    </insert>
+
+    <update id="updateProgress">
+        update rag_import_batch
+        set status = #{status},
+            success_files = #{successFiles},
+            failed_files = #{failedFiles},
+            update_time = #{updateTime}
+        where batch_id = #{batchId}
+    </update>
+
+</mapper>

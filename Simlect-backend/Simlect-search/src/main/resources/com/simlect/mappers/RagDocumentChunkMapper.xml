@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.simlect.mappers.RagDocumentChunkMapper">
+
+    <sql id="base_column_list">
+        c.chunk_id, c.doc_id, c.chunk_index, c.heading_path, c.content, c.token_count,
+        c.page_from, c.page_to, c.vector_status, c.error_message, c.create_time, c.update_time
+    </sql>
+
+    <sql id="query_condition">
+        <where>
+            <if test="query.docId != null and query.docId != ''">
+                and c.doc_id = #{query.docId}
+            </if>
+            <if test="query.vectorStatus != null">
+                and c.vector_status = #{query.vectorStatus}
+            </if>
+        </where>
+    </sql>
+
+    <select id="selectByChunkId" resultType="com.simlect.entity.po.RagDocumentChunk">
+        select <include refid="base_column_list"/> from rag_document_chunk c where c.chunk_id = #{chunkId}
+    </select>
+
+    <select id="selectByDocId" resultType="com.simlect.entity.po.RagDocumentChunk">
+        select <include refid="base_column_list"/> from rag_document_chunk c
+        where c.doc_id = #{docId} order by c.chunk_index asc
+    </select>
+
+    <select id="selectList" resultType="com.simlect.entity.po.RagDocumentChunk">
+        select <include refid="base_column_list"/> from rag_document_chunk c
+        <include refid="query_condition"/>
+        order by c.chunk_index asc
+        <if test="query.simplePage != null">
+            limit #{query.simplePage.start}, #{query.simplePage.end}
+        </if>
+    </select>
+
+    <select id="selectCount" resultType="java.lang.Integer">
+        select count(1) from rag_document_chunk c
+        <include refid="query_condition"/>
+    </select>
+
+    <insert id="insertBatch" parameterType="java.util.List">
+        insert into rag_document_chunk(
+            chunk_id, doc_id, chunk_index, heading_path, content, token_count,
+            page_from, page_to, vector_status, create_time, update_time
+        ) values
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.chunkId}, #{item.docId}, #{item.chunkIndex}, #{item.headingPath},
+                #{item.content}, #{item.tokenCount}, #{item.pageFrom}, #{item.pageTo},
+                #{item.vectorStatus}, #{item.createTime}, #{item.updateTime}
+            )
+        </foreach>
+    </insert>
+
+    <update id="updateVectorStatus">
+        update rag_document_chunk
+        set vector_status = #{vectorStatus},
+            error_message = #{errorMessage},
+            update_time = #{updateTime}
+        where chunk_id = #{chunkId}
+    </update>
+
+    <delete id="deleteByDocId">
+        delete from rag_document_chunk where doc_id = #{docId}
+    </delete>
+
+    <select id="countByDocId" resultType="java.lang.Integer">
+        select count(1) from rag_document_chunk where doc_id = #{docId}
+    </select>
+
+    <select id="countByDocIdAndVectorStatus" resultType="java.lang.Integer">
+        select count(1) from rag_document_chunk where doc_id = #{docId} and vector_status = #{vectorStatus}
+    </select>
+
+</mapper>

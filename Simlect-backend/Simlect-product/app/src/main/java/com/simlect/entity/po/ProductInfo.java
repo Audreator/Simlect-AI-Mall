@@ -46,6 +46,10 @@ public class ProductInfo implements Serializable {
 
 	private Integer commendType;
 
+	private String brand;
+
+	private Integer brandStatus;
+
 	public void setProductId(String productId){
 		this.productId = productId;
 	}
@@ -142,8 +146,24 @@ public class ProductInfo implements Serializable {
 		return this.commendType;
 	}
 
+	public void setBrand(String brand){
+		this.brand = brand;
+	}
+
+	public String getBrand(){
+		return this.brand;
+	}
+
+	public void setBrandStatus(Integer brandStatus){
+		this.brandStatus = brandStatus;
+	}
+
+	public Integer getBrandStatus(){
+		return this.brandStatus;
+	}
+
 	@Override
 	public String toString (){
-		return "商品ID:"+(productId == null ? "空" : productId)+"，商品名称:"+(productName == null ? "空" : productName)+"，商品描述:"+(productDesc == null ? "空" : productDesc)+"，封面:"+(cover == null ? "空" : cover)+"，创建时间:"+(createTime == null ? "空" : DateUtil.format(createTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()))+"，分类ID:"+(categoryId == null ? "空" : categoryId)+"，分类父ID:"+(pCategoryId == null ? "空" : pCategoryId)+"，-1:已删除 0:下架  1:上架:"+(status == null ? "空" : status)+"，最低价格:"+(minPrice == null ? "空" : minPrice)+"，最高价格:"+(maxPrice == null ? "空" : maxPrice)+"，销量:"+(totalSale == null ? "空" : totalSale)+"，0:未推荐 1:已经推荐:"+(commendType == null ? "空" : commendType);
+		return "商品ID:"+(productId == null ? "空" : productId)+"，商品名称:"+(productName == null ? "空" : productName)+"，商品描述:"+(productDesc == null ? "空" : productDesc)+"，封面:"+(cover == null ? "空" : cover)+"，创建时间:"+(createTime == null ? "空" : DateUtil.format(createTime, DateTimePatternEnum.YYYY_MM_DD_HH_MM_SS.getPattern()))+"，分类ID:"+(categoryId == null ? "空" : categoryId)+"，分类父ID:"+(pCategoryId == null ? "空" : pCategoryId)+"，-1:已删除 0:下架  1:上架:"+(status == null ? "空" : status)+"，最低价格:"+(minPrice == null ? "空" : minPrice)+"，最高价格:"+(maxPrice == null ? "空" : maxPrice)+"，销量:"+(totalSale == null ? "空" : totalSale)+"，0:未推荐 1:已经推荐:"+(commendType == null ? "空" : commendType)+"，品牌:"+(brand == null ? "空" : brand)+"，0未设置 1待复核 2已通过 3已驳回:"+(brandStatus == null ? "空" : brandStatus);
 	}
 }

@@ -8,7 +8,9 @@
     "generate:pwa": "node scripts/generate-pwa-assets.mjs",
     "build": "npm run generate:pwa && vue-tsc -b && vite build",
     "deploy:web": "bash scripts/deploy-web.sh",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -18,7 +20,7 @@
     "crypto-js": "^4.2.0",
     "dayjs": "^1.11.21",
     "element-china-area-data": "^6.1.0",
-    "element-plus": "^2.14.0",
+    "element-plus": "^2.14.9",
     "js-md5": "^0.8.3",
     "markdown-it": "^14.2.0",
     "nprogress": "^0.2.0",
@@ -29,6 +31,7 @@
     "vue-router": "^4.6.4"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@types/js-md5": "^0.8.0",
     "@types/markdown-it": "^14.1.2",
     "@types/node": "^24.12.3",

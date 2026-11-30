@@ -4,6 +4,8 @@
 -- 说明：可在已部署库上重复执行（带 information_schema 存在性判断）
 -- ============================================================
 
+USE simlect_order;
+
 SET @db := DATABASE();
 
 SET @has_col := (

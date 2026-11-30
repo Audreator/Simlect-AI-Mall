@@ -49,6 +49,12 @@ class Settings(BaseSettings):
 
     memory_llm_timeout: int | None = None
 
+    # 用户画像提取模型（DeepSeek Flash）；留空依次回落 MEMORY_LLM_*、主 LLM_*
+    profile_llm_api_key: str = ""
+    profile_llm_base_url: str = ""
+    profile_llm_model: str = ""
+    profile_llm_timeout: int | None = None
+
     embedding_api_key: str = ""
     embedding_base_url: str = "https://dashscope.aliyuncs.com/compatible-mode/v1"
     embedding_model: str = "text-embedding-v4"
@@ -97,6 +103,12 @@ class Settings(BaseSettings):
     intent_rule_fallback: bool = True
     order_query_lookback_days: int = 90
     force_mcp_on_llm_skip: bool = False
+
+    # 多子问题（P5）：最多拆解任务数、单任务/总超时、子 Agent ReAct 轮数
+    multi_max_tasks: int = 5
+    multi_task_timeout_seconds: int = 20
+    multi_total_timeout_seconds: int = 60
+    multi_subagent_max_react_rounds: int = 2
 
     @property
     def mysql_dsn(self) -> str:
