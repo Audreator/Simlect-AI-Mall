@@ -175,7 +175,6 @@ import { RouterLink, useRouter } from 'vue-router';
 import { ArrowDown, Bell, ShoppingCart } from '@element-plus/icons-vue';
 import { useUnreadCount } from '@/composables/useUnreadCount';
 import { productApi, searchApi } from '@/api/modules';
-import { DEFAULT_HOT_SEARCH_WORDS } from '@/constants/searchHotWords';
 import { confirmAction } from '@/utils/confirm';
 import { useAuthStore } from '@/stores/auth';
 import { useCartStore } from '@/stores/cart';
@@ -203,7 +202,7 @@ const { unreadCount } = useUnreadCount();
 const keyword = ref('');
 const searchCategoryId = ref('');
 const categoryList = ref<any[]>([]);
-const hotWords = ref<string[]>(DEFAULT_HOT_SEARCH_WORDS.slice(0, 8));
+const hotWords = ref<string[]>([]);
 const recentWords = ref<string[]>([]);
 const showRecentPanel = ref(false);
 
@@ -294,7 +293,7 @@ onMounted(async () => {
   if (authStore.isLoggedIn) cartStore.fetchCartCount();
   try {
     const hot = await searchApi.loadHotKeywords();
-    if (Array.isArray(hot) && hot.length) hotWords.value = hot.slice(0, 8);
+    hotWords.value = Array.isArray(hot) ? hot.slice(0, 8) : [];
   } catch {
 
   }

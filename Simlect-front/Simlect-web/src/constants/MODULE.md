@@ -10,7 +10,6 @@
 - `member.ts`
 - `payChannel.ts`
 - `pcUserNav.ts`
-- `searchHotWords.ts`
 - `tabPages.ts`
 - `validation.ts`
 
