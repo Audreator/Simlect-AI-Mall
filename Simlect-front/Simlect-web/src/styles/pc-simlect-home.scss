@@ -579,6 +579,40 @@ html[data-platform='desktop'] {
       background: #fafafa;
     }
 
+    .sl-feed-skeleton {
+      border: 1px solid $color-border-light;
+      border-radius: $radius-sm;
+      padding: 10px;
+      background: #fff;
+
+      .sl-feed-skeleton-cover {
+        display: block;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 1;
+        margin-bottom: 8px;
+        border-radius: $radius-xs;
+      }
+
+      .sl-feed-skeleton-title {
+        display: block;
+        width: 92%;
+        height: 14px;
+        margin-bottom: 6px;
+      }
+
+      .sl-feed-skeleton-title--short {
+        width: 62%;
+      }
+
+      .sl-feed-skeleton-price {
+        display: block;
+        width: 46%;
+        height: 18px;
+        margin-top: 2px;
+      }
+    }
+
     .sl-feed-name {
       margin: 0 0 6px;
       font-size: 14px;

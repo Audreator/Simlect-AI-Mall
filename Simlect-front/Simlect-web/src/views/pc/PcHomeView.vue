@@ -15,9 +15,12 @@
         <template #template>
           <!-- [zh] 开始标签 `<div>` -->
           <div class="sl-feed-grid">
-            <!-- [zh] 开始标签 `<el-skeleton-item>` -->
-            <el-skeleton-item v-for="n in 10" :key="n" variant="image" style="aspect-ratio: 1" />
-          <!-- [zh] 闭合标签 `</div>` -->
+            <div v-for="n in 12" :key="n" class="sl-feed-skeleton">
+              <el-skeleton-item variant="image" class="sl-feed-skeleton-cover" />
+              <el-skeleton-item variant="text" class="sl-feed-skeleton-title" />
+              <el-skeleton-item variant="text" class="sl-feed-skeleton-title sl-feed-skeleton-title--short" />
+              <el-skeleton-item variant="text" class="sl-feed-skeleton-price" />
+            </div>
           </div>
         </template>
         <div v-if="displayProducts.length" class="sl-feed-grid">
