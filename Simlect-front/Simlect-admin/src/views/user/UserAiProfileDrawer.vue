@@ -196,7 +196,7 @@ watch(
   height: 76px;
   border-radius: 50%;
   background: #f5f5f5;
-  color: #999;
+  color: #181818;
   font-size: 20px;
   font-weight: 600;
 }
