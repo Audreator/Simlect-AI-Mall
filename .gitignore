@@ -68,3 +68,6 @@ Simlect-backend/data/simlect/
 *.tar.gz
 *.tgz
 *.zip.bak
+
+# Task docs (local only)
+tasks/
