@@ -23,7 +23,7 @@ public interface UserNotificationService {
 
     void sendAsync(String userId, String title, String content, String bizType, String bizId);
 
-    void batchInsert(List<UserNotification> notifications);
+    List<UserNotification> batchInsert(List<UserNotification> notifications);
 
     UserNotification getPopupNotification(String userId);
 

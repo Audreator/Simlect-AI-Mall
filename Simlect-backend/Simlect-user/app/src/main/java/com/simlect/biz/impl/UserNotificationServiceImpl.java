@@ -209,9 +209,9 @@ public class UserNotificationServiceImpl implements UserNotificationService {
     }
 
     @Override
-    public void batchInsert(List<UserNotification> notifications) {
+    public List<UserNotification> batchInsert(List<UserNotification> notifications) {
         if (notifications == null || notifications.isEmpty()) {
-            return;
+            return new ArrayList<>();
         }
         List<UserNotification> toInsert = new ArrayList<>();
         for (UserNotification notification : notifications) {
@@ -223,12 +223,13 @@ public class UserNotificationServiceImpl implements UserNotificationService {
             toInsert.add(notification);
         }
         if (toInsert.isEmpty()) {
-            return;
+            return toInsert;
         }
         userNotificationMapper.insertBatch(toInsert);
         for (UserNotification notification : toInsert) {
             incrUnread(notification.getUserId());
         }
+        return toInsert;
     }
 
     private boolean isDuplicateBizNotification(UserNotification notification) {

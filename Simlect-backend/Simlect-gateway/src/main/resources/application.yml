@@ -152,6 +152,13 @@ spring:
                 - Path=/api/account/**,/api/sign/**,/api/captcha/**,/api/userAddress/**,/api/userBrowse/**,/api/browseHistory/**,/api/userFavorite/**,/api/userMember/**,/api/userNotification/**,/api/location/**,/api/file/**
               filters:
                 - RewritePath=/api/(?<segment>.*), /$\{segment}
+            - id: product-search
+              uri: lb://simlect-search
+              order: -1
+              predicates:
+                - Path=/api/product/search
+              filters:
+                - RewritePath=/api/(?<segment>.*), /$\{segment}
             - id: product
               uri: lb://simlect-product
               predicates:

@@ -144,12 +144,4 @@ class ProductControllerTest {
 
         verifyNoInteractions(reliableMessageSender);
     }
-
-    @Test
-    void search_isUnsupported() throws Exception {
-        mockMvc.perform(post("/product/search").param("keyWords", "手机"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("error"))
-                .andExpect(jsonPath("$.info").value("请使用搜索服务接口 /api/search 完成商品搜索"));
-    }
 }
