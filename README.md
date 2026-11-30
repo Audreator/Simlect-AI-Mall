@@ -1,6 +1,6 @@
 # Simlect 单体版
 
-这是 Simlect 的单体运行分支，分支名为 `monolith/standalone`。微服务版在 `main` 和 `master` 分支。
+这是 Simlect 的单体运行分支，分支名为 `monolith`。微服务版在 `master` 分支。
 
 单体版把用户、商品、库存、购物车、订单、支付、优惠券、搜索和管理端合并到一个 Spring Boot 进程，默认端口 8080。Agent 和 MCP 仍然独立运行，分别使用 7050 和 7060 端口。整体适合 8G 内存的服务器，不依赖 Nacos、Sentinel、Seata。
 
