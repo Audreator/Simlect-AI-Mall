@@ -37,7 +37,7 @@
             <p class="sl-feed-price"><span class="sym">¥</span>{{ formatPrice(item.product) }}</p>
           </article>
         </div>
-        <el-empty v-else description="暂无商品，稍后再来看看" />
+        <EmptyState v-else variant="goods" description="暂无商品，稍后再来看看" />
       </el-skeleton>
       <div ref="feedSentinel" class="sl-feed-sentinel">
         <SkeletonList v-if="feedLoading" variant="product" :count="2" grid />
@@ -49,6 +49,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ProductImage from '@/components/common/ProductImage.vue';

@@ -107,8 +107,7 @@
         </article>
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
-      <!-- [zh] 开始标签 `<el-empty>` -->
-      <el-empty v-else-if="!loading && finished" description="暂无评价" />
+      <EmptyState v-else-if="!loading && finished" variant="comment" description="暂无评价" />
 
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
@@ -125,6 +124,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useAuthStore } from '@/stores/auth';

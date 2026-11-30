@@ -149,14 +149,11 @@
             </SwipeDeleteRow>
           <!-- [zh] 闭合标签 `</div>` -->
           </div>
-          <!-- [zh] 开始标签 `<el-empty>` -->
-          <el-empty v-else-if="loadError && !loading" :description="loadError" class="orders-empty">
+          <EmptyState v-else-if="loadError && !loading" variant="aftersale" :description="loadError" class="orders-empty">
             <!-- [zh] 开始标签 `<el-button>` -->
             <el-button type="primary" @click="onTabChange">重试</el-button>
-          <!-- [zh] 闭合标签 `</el-empty>` -->
-          </el-empty>
-          <!-- [zh] 开始标签 `<el-empty>` -->
-          <el-empty v-else-if="!loading" description="暂无售后订单" class="orders-empty" />
+          </EmptyState>
+          <EmptyState v-else-if="!loading" variant="aftersale" description="暂无售后订单" class="orders-empty" />
           <!-- [zh] 开始标签 `<div>` -->
           <div ref="sentinelRef" class="load-sentinel" />
           <!-- [zh] 开始标签 `<p>` -->
@@ -170,6 +167,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { onMounted, onUnmounted, ref, nextTick } from 'vue';
 import { useRouter } from 'vue-router';
 import { Ticket } from '@element-plus/icons-vue';

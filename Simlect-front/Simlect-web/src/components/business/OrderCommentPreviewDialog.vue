@@ -131,8 +131,7 @@
         </div>
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
-      <!-- [zh] 开始标签 `<el-empty>` -->
-      <el-empty v-else description="暂无评价内容" />
+      <EmptyState v-else variant="comment" description="暂无评价内容" compact />
     </template>
     <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
     <template #footer>
@@ -143,6 +142,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowRight } from '@element-plus/icons-vue';

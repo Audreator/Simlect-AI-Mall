@@ -49,8 +49,7 @@
     <!-- [zh] 闭合标签 `</div>` -->
     </div>
 
-    <!-- [zh] 开始标签 `<el-empty>` -->
-    <el-empty v-else-if="!loading" description="暂无收藏，去逛逛吧" />
+    <EmptyState v-else-if="!loading" variant="wishlist" description="暂无收藏，去逛逛吧" />
 
     <!-- [zh] 开始标签 `<div>` -->
     <div ref="sentinelRef" class="load-sentinel" />
@@ -63,6 +62,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ProductImage from '@/components/common/ProductImage.vue';

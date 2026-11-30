@@ -85,13 +85,13 @@
     <!-- [zh] 闭合标签 `</section>` -->
     </section>
 
-    <!-- [zh] 开始标签 `<el-empty>` -->
-    <el-empty v-else-if="!loading" description="暂无物流信息" />
+    <EmptyState v-else-if="!loading" variant="logistics" description="暂无物流信息" />
   <!-- [zh] 闭合标签 `</div>` -->
   </div>
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute } from 'vue-router';
 import { orderApi } from '@/api/modules';

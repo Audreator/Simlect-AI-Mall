@@ -79,15 +79,16 @@
       </template>
     </div>
 
-    <el-empty v-else description="还没有收货地址" class="address-empty">
+    <EmptyState v-else variant="address" description="还没有收货地址" class="address-empty">
       <el-button type="primary" round @click="openForm()">添加收货地址</el-button>
-    </el-empty>
+    </EmptyState>
 
     <AddressFormPanel v-model="formVisible" :edit-item="editingItem" @saved="onFormSaved" />
   </div>
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Plus } from '@element-plus/icons-vue';
