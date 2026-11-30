@@ -74,22 +74,18 @@
       </div>
       <!-- [zh] 开始标签 `<div>` -->
       <div v-else-if="loadError && !loading" class="page-empty">
-        <!-- [zh] 开始标签 `<el-empty>` -->
-        <el-empty :description="loadError">
+        <EmptyState variant="search" :description="loadError">
           <!-- [zh] 开始标签 `<el-button>` -->
           <el-button type="primary" @click="resetAndLoad">重试</el-button>
-        <!-- [zh] 闭合标签 `</el-empty>` -->
-        </el-empty>
+        </EmptyState>
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
       <!-- [zh] 开始标签 `<div>` -->
       <div v-else-if="!loading" class="page-empty">
-        <!-- [zh] 开始标签 `<el-empty>` -->
-        <el-empty description="暂无搜索结果">
+        <EmptyState variant="search" description="暂无搜索结果">
           <!-- [zh] 开始标签 `<el-button>` -->
           <el-button type="primary" @click="router.push('/')">去首页</el-button>
-        <!-- [zh] 闭合标签 `</el-empty>` -->
-        </el-empty>
+        </EmptyState>
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
       <!-- [zh] 开始标签 `<div>` -->
@@ -105,6 +101,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ProductCard from '@/components/business/ProductCard.vue';

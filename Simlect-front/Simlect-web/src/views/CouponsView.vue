@@ -59,7 +59,7 @@
         :receiving="rushingCouponId === c.couponId"
         @receive="receive"
       />
-      <el-empty v-if="!list.length && !loading" description="暂无优惠券" class="list-empty" />
+      <EmptyState v-if="!list.length && !loading" variant="coupon" description="暂无优惠券" class="list-empty" />
       <div ref="sentinelRef" class="load-sentinel" />
       <SkeletonList v-if="loading" variant="coupon" :count="2" />
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
@@ -68,6 +68,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { InfoFilled, Search } from '@element-plus/icons-vue';

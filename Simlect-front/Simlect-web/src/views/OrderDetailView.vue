@@ -116,8 +116,7 @@
           </component>
         <!-- [zh] 闭合标签 `</div>` -->
         </div>
-        <!-- [zh] 开始标签 `<el-empty>` -->
-        <el-empty v-else :description="isCouponOrder ? '暂无优惠券信息' : '暂无商品明细'" :image-size="64" />
+        <EmptyState v-else variant="goods" :description="isCouponOrder ? '暂无优惠券信息' : '暂无商品明细'" compact />
       <!-- [zh] 闭合标签 `</section>` -->
       </section>
 
@@ -157,11 +156,12 @@
       </div>
     </template>
 
-    <el-empty v-else-if="!loading" description="订单不存在或无权查看" />
+    <EmptyState v-else-if="!loading" variant="order" description="订单不存在或无权查看" />
   </div>
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Ticket } from '@element-plus/icons-vue';

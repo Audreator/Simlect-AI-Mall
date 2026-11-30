@@ -24,12 +24,10 @@
     <div ref="scrollRoot" class="coupon-scroll">
       <!-- [zh] 开始标签 `<UserCouponCard>` -->
       <UserCouponCard v-for="c in list" :key="c.userCouponId || c.couponId" :coupon="c" />
-      <!-- [zh] 开始标签 `<el-empty>` -->
-      <el-empty v-if="!list.length && !loading" description="还没有优惠券">
+      <EmptyState v-if="!list.length && !loading" variant="coupon" description="还没有优惠券">
         <!-- [zh] 开始标签 `<el-button>` -->
         <el-button type="primary" round @click="router.push('/coupons')">去领取</el-button>
-      <!-- [zh] 闭合标签 `</el-empty>` -->
-      </el-empty>
+      </EmptyState>
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
       <!-- [zh] 开始标签 `<p>` -->
@@ -43,6 +41,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import UserCouponCard from '@/components/business/UserCouponCard.vue';

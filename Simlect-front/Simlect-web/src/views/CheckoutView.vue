@@ -130,9 +130,9 @@
       </section>
     </template>
 
-    <el-empty v-else description="没有待结算的商品">
+    <EmptyState v-else variant="cart" description="没有待结算的商品">
       <el-button type="primary" round @click="router.push('/cart')">返回购物车</el-button>
-    </el-empty>
+    </EmptyState>
 
     <LiquidGlassSurface
       v-if="items.length && !pageLoading"
@@ -213,8 +213,7 @@
             </div>
           <!-- [zh] 闭合标签 `</button>` -->
           </button>
-          <!-- [zh] 开始标签 `<el-empty>` -->
-          <el-empty v-if="!usableCoupons.length" description="暂无可用优惠券" />
+          <EmptyState v-if="!usableCoupons.length" variant="coupon" description="暂无可用优惠券" compact />
         </template>
       </div>
       <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
@@ -229,6 +228,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { Ticket } from '@element-plus/icons-vue';
 import LiquidGlassSurface from '@/components/common/LiquidGlassSurface.vue';

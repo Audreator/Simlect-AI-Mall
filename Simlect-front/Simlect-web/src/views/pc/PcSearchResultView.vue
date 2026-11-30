@@ -49,9 +49,9 @@
           @click="goDetail"
         />
       </div>
-      <el-empty v-else-if="!loading" description="暂无搜索结果">
+      <EmptyState v-else-if="!loading" variant="search" description="暂无搜索结果">
         <el-button type="primary" @click="router.push('/')">去首页</el-button>
-      </el-empty>
+      </EmptyState>
       <div ref="sentinelRef" class="load-sentinel" />
       <SkeletonList v-if="loadingMore" variant="product" :count="2" grid />
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
@@ -60,6 +60,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Search } from '@element-plus/icons-vue';

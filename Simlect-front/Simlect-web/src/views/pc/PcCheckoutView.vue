@@ -221,9 +221,9 @@
     </template>
 
     <section v-else class="pc-checkout-state">
-      <el-empty description="没有待结算的商品">
+      <EmptyState variant="cart" description="没有待结算的商品">
         <el-button type="primary" @click="router.push('/cart')">返回购物车</el-button>
-      </el-empty>
+      </EmptyState>
     </section>
 
     <el-dialog v-model="couponVisible" title="选择优惠券" width="560px">
@@ -278,8 +278,7 @@
             <p class="off">-¥{{ calcCouponDiscount(c).toFixed(2) }}</p>
           <!-- [zh] 闭合标签 `</button>` -->
           </button>
-          <!-- [zh] 开始标签 `<el-empty>` -->
-          <el-empty v-if="!usableCoupons.length" description="暂无可用优惠券" />
+          <EmptyState v-if="!usableCoupons.length" variant="coupon" description="暂无可用优惠券" compact />
         </template>
       </div>
       <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
@@ -300,6 +299,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { Ticket } from '@element-plus/icons-vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AddressCardBody from '@/components/business/AddressCardBody.vue';

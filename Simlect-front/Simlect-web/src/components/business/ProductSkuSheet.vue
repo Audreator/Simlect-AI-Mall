@@ -75,7 +75,7 @@
               </footer>
             </template>
 
-            <el-empty v-else description="商品不存在或已下架" class="sheet-empty" />
+            <EmptyState v-else variant="goods" description="商品不存在或已下架" class="sheet-empty" compact />
           </section>
         </Transition>
       </div>
@@ -84,6 +84,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { onBeforeUnmount, watch, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { Close } from '@element-plus/icons-vue';

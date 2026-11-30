@@ -219,7 +219,7 @@
             />
           </template>
         </div>
-        <el-empty v-else-if="!discoverLoading" description="暂无推荐商品" :image-size="72" />
+        <EmptyState v-else-if="!discoverLoading" variant="goods" description="暂无推荐商品" compact />
         <SkeletonList v-if="discoverLoading" variant="product" :count="2" grid />
         <div ref="recommendSentinel" class="feed-sentinel">
           <SkeletonList v-if="discoverLoading" variant="row" :count="2" />
@@ -263,7 +263,7 @@
             <p v-if="c.recommentTime || c.commentTime" class="review-time">{{ formatCommentTime(c.recommentTime || c.commentTime) }}</p>
           </button>
         </div>
-        <el-empty v-else-if="!discoverLoading" description="暂无评价" :image-size="72" />
+        <EmptyState v-else-if="!discoverLoading" variant="comment" description="暂无评价" compact />
         <SkeletonList v-if="discoverLoading" variant="comment" :count="3" />
         <button
           v-if="sortedComments.length && !commentFinished && !discoverLoading"
@@ -282,6 +282,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import PcUserSidebar from '@/components/layout/PcUserSidebar.vue';

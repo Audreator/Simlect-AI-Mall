@@ -27,8 +27,7 @@
       </div>
       <!-- [zh] 开始标签 `<div>` -->
       <div v-else-if="!loading" class="page-empty">
-        <!-- [zh] 开始标签 `<el-empty>` -->
-        <el-empty description="暂无推荐商品" />
+        <EmptyState variant="recommend" description="暂无推荐商品" />
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
       <!-- [zh] 开始标签 `<div>` -->
@@ -44,6 +43,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import ProductCard from '@/components/business/ProductCard.vue';

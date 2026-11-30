@@ -140,8 +140,7 @@
               </div>
             <!-- [zh] 闭合标签 `</div>` -->
             </div>
-            <!-- [zh] 开始标签 `<el-empty>` -->
-            <el-empty v-else description="暂无分类数据" />
+            <EmptyState v-else variant="category" description="暂无分类数据" />
           </template>
         </el-skeleton>
       </div>
@@ -190,8 +189,7 @@
             </section>
           <!-- [zh] 闭合标签 `</div>` -->
           </div>
-          <!-- [zh] 开始标签 `<el-empty>` -->
-          <el-empty v-else description="暂无分类数据" />
+          <EmptyState v-else variant="category" description="暂无分类数据" />
         </template>
       </el-skeleton>
     </div>
@@ -199,6 +197,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, nextTick, onMounted, onUnmounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ArrowRight, Search } from '@element-plus/icons-vue';

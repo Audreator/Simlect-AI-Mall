@@ -256,7 +256,7 @@
                 </button>
               </article>
             </div>
-            <el-empty v-else description="暂无评价，快来抢沙发吧" :image-size="80" />
+            <EmptyState v-else variant="comment" description="暂无评价，快来抢沙发吧" />
           </div>
         </el-tab-pane>
       </el-tabs>
@@ -288,15 +288,16 @@
     <SkeletonList variant="detail" :count="1" />
   </div>
   <div v-else class="pc-detail-error card">
-    <el-empty :description="loadError ? '商品加载失败' : '商品不存在或已下架'">
+    <EmptyState variant="goods" :description="loadError ? '商品加载失败' : '商品不存在或已下架'">
       <el-button type="primary" round @click="load">重试</el-button>
       <el-button round @click="router.push('/')">返回首页</el-button>
-    </el-empty>
+    </EmptyState>
   </div>
   <CommentReportDialog ref="reportDialogRef" />
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { ref, onMounted, onUnmounted, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowRight, Star, StarFilled } from '@element-plus/icons-vue';

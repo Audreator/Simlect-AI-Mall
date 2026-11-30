@@ -38,7 +38,11 @@
     </div>
 
     <div v-if="loading" class="profile-loading">加载中...</div>
-    <el-empty v-else-if="!profile" description="暂无 AI 画像" />
+    <el-empty v-else-if="!profile" description="暂无 AI 画像">
+      <template #image>
+        <span class="ai-profile-empty-icon">AI</span>
+      </template>
+    </el-empty>
     <template v-else>
       <h4 class="profile-section-title">画像摘要</h4>
       <p class="profile-text" data-testid="profile-text">
@@ -178,6 +182,19 @@ watch(
   padding: 24px 0;
   text-align: center;
   color: #909399;
+}
+
+.ai-profile-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #f5f5f5;
+  color: #b5b5b5;
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .profile-section-title {

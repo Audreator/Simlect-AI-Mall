@@ -75,8 +75,7 @@
         />
       <!-- [zh] 闭合标签 `</div>` -->
       </div>
-      <!-- [zh] 开始标签 `<el-empty>` -->
-      <el-empty v-else description="该分类暂无在售商品" />
+      <EmptyState v-else variant="category" description="该分类暂无在售商品" />
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
       <!-- [zh] 开始标签 `<p>` -->
@@ -90,6 +89,7 @@
 </template>
 
 <script setup lang="ts">
+import EmptyState from '@/components/common/EmptyState.vue';
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ProductCard from '@/components/business/ProductCard.vue';
