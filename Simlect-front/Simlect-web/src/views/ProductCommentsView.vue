@@ -113,7 +113,7 @@
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
       <!-- [zh] 开始标签 `<p>` -->
-      <SkeletonList v-if="loading" variant="row" :count="2" />
+      <SkeletonList v-if="loading" variant="comment" :count="2" />
       <!-- [zh] 开始标签 `<p>` -->
       <p v-else-if="finished && rawList.length" class="load-tip muted">没有更多了</p>
     <!-- [zh] 闭合标签 `</div>` -->

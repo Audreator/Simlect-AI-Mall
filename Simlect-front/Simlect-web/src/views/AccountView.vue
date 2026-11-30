@@ -264,7 +264,7 @@
           </button>
         </div>
         <el-empty v-else-if="!discoverLoading" description="暂无评价" :image-size="72" />
-        <SkeletonList v-if="discoverLoading" variant="product" :count="2" grid />
+        <SkeletonList v-if="discoverLoading" variant="comment" :count="3" />
         <button
           v-if="sortedComments.length && !commentFinished && !discoverLoading"
           type="button"

@@ -92,12 +92,7 @@
         <el-skeleton :loading="loading" animated :count="1">
           <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
           <template #template>
-            <!-- [zh] 开始标签 `<div>` -->
-            <div class="simlect-waterfall">
-              <!-- [zh] 开始标签 `<el-skeleton-item>` -->
-              <el-skeleton-item v-for="n in 6" :key="n" variant="image" style="height: 200px" />
-            <!-- [zh] 闭合标签 `</div>` -->
-            </div>
+            <SkeletonList variant="product" :count="6" grid />
           </template>
           <div v-if="displayProducts.length" class="simlect-waterfall">
             <ProductCard
