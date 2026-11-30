@@ -133,12 +133,9 @@
     <!-- [zh] 闭合标签 `</div>` -->
     </div>
 
-    <!-- [zh] 开始标签 `<el-empty>` -->
-    <el-empty v-else-if="!pageLoading" description="购物车空空如也，去逛逛吧" class="cart-empty">
-      <!-- [zh] 开始标签 `<el-button>` -->
-      <el-button type="primary" round @click="router.push('/')">去首页</el-button>
-    <!-- [zh] 闭合标签 `</el-empty>` -->
-    </el-empty>
+    <div v-else-if="!pageLoading" class="cart-empty card-flat">
+      <RouterLink class="cart-empty-link" to="/">购物车空空如也，去逛逛吧</RouterLink>
+    </div>
 
     <!-- [zh] 开始标签 `<section>` -->
     <section v-if="recommendProducts.length" class="cart-recommend">
@@ -919,8 +916,28 @@ usePageRefresh(load);
 
 /* [zh] 样式规则 `.cart-empty {` */
 .cart-empty {
-  /* [zh] 样式规则 `padding: 48px 0;` */
-  padding: 48px 0;
+  /* [zh] 样式规则 `padding: 18px 16px;` */
+  padding: 18px 16px;
+  /* [zh] 样式规则 `text-align: center;` */
+  text-align: center;
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.cart-empty-link {` */
+.cart-empty-link {
+  /* [zh] 样式规则 `font-size: 14px;` */
+  font-size: 14px;
+  /* [zh] 样式规则 `color: $color-text-muted;` */
+  color: $color-text-muted;
+  /* [zh] 样式规则 `text-decoration: none;` */
+  text-decoration: none;
+
+  /* [zh] 样式规则 `&:hover {` */
+  &:hover {
+    /* [zh] 样式规则 `color: $color-primary;` */
+    color: $color-primary;
+  /* [zh] 样式规则 `}` */
+  }
 /* [zh] 样式规则 `}` */
 }
 
