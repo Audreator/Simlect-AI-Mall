@@ -61,7 +61,7 @@
       />
       <el-empty v-if="!list.length && !loading" description="暂无优惠券" class="list-empty" />
       <div ref="sentinelRef" class="load-sentinel" />
-      <SkeletonList v-if="loading" variant="row" :count="2" />
+      <SkeletonList v-if="loading" variant="coupon" :count="2" />
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
     </div>
   </div>

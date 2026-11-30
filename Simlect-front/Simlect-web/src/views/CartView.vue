@@ -3,7 +3,7 @@
   <!-- [zh] 开始标签 `<div>` -->
   <div class="cart-page product-page-compact">
     <!-- [zh] 开始标签 `<el-skeleton>` -->
-    <el-skeleton v-if="pageLoading" animated :rows="6" class="cart-skeleton" />
+    <SkeletonList v-if="pageLoading" variant="cart" :count="1" class="cart-skeleton" />
 
     <!-- [zh] 开始标签 `<div>` -->
     <div v-else-if="loadError" class="cart-error card-flat">
@@ -209,6 +209,7 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
 import LiquidGlassSurface from '@/components/common/LiquidGlassSurface.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import SwipeDeleteRow from '@/components/business/SwipeDeleteRow.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
 import ProductCard from '@/components/business/ProductCard.vue';

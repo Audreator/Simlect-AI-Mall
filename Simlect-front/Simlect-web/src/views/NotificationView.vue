@@ -17,7 +17,7 @@
     <!-- [zh] 闭合标签 `</div>` -->
     </div>
     <!-- [zh] 开始标签 `<div>` -->
-    <SkeletonList v-if="loading && !list.length" variant="row" :count="4" />
+    <SkeletonList v-if="loading && !list.length" variant="notification" :count="4" />
     <!-- [zh] 开始标签 `<div>` -->
     <div v-else-if="loadError && !list.length" class="load-error">
       <!-- [zh] 开始标签 `<p>` -->

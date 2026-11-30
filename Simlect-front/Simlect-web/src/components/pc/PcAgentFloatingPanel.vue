@@ -25,7 +25,7 @@
             <AgentChatList />
             <AgentSendPanel />
           </div>
-          <SkeletonList v-else variant="text" :count="3" class="pc-agent-float-skeleton" />
+          <SkeletonList v-else variant="chat" :count="3" class="pc-agent-float-skeleton" />
         </section>
       </div>
     </Transition>

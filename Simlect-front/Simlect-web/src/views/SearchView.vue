@@ -22,6 +22,22 @@
 
         <!-- [zh] 开始标签 `<el-skeleton>` -->
         <el-skeleton :loading="loading" animated :rows="8" class="scroll-box-skeleton">
+          <template #template>
+            <div class="category-skeleton">
+              <div class="category-skeleton-aside">
+                <el-skeleton-item v-for="n in 8" :key="n" variant="text" style="height: 18px" />
+              </div>
+              <div class="category-skeleton-main">
+                <el-skeleton-item variant="h3" style="width: 38%" />
+                <div class="category-skeleton-grid">
+                  <div v-for="n in 6" :key="n" class="category-skeleton-tile">
+                    <el-skeleton-item variant="image" class="category-skeleton-img" />
+                    <el-skeleton-item variant="text" style="width: 72%" />
+                  </div>
+                </div>
+              </div>
+            </div>
+          </template>
           <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
           <template #default>
             <!-- [zh] 开始标签 `<div>` -->
@@ -863,5 +879,48 @@ onUnmounted(() => window.removeEventListener('resize', handleResize));
   /* [zh] 样式规则 `color: $color-text-muted;` */
   color: $color-text-muted;
 /* [zh] 样式规则 `}` */
+}
+
+.category-skeleton {
+  display: flex;
+  gap: 12px;
+  padding: 16px;
+}
+
+.category-skeleton-aside {
+  width: 92px;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-right: 10px;
+  border-right: 1px solid $color-border-light;
+}
+
+.category-skeleton-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.category-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.category-skeleton-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+}
+
+.category-skeleton-img {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
 }
 </style>

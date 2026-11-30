@@ -5,7 +5,7 @@
     <!-- [zh] 开始标签 `<h2>` -->
     <h2 class="page-title">支付记录</h2>
     <!-- [zh] 开始标签 `<div>` -->
-    <SkeletonList v-if="loading && !list.length" variant="row" :count="4" />
+    <SkeletonList v-if="loading && !list.length" variant="pay" :count="3" />
     <!-- [zh] 开始标签 `<div>` -->
     <div v-else-if="loadError && !list.length" class="load-error">
       <!-- [zh] 开始标签 `<p>` -->

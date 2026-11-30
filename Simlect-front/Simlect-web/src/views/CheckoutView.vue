@@ -3,7 +3,7 @@
   <!-- [zh] 开始标签 `<div>` -->
   <div class="checkout-page">
     <!-- [zh] 开始标签 `<el-skeleton>` -->
-    <el-skeleton v-if="pageLoading" animated :rows="8" class="checkout-skeleton" />
+    <SkeletonList v-if="pageLoading" variant="checkout" :count="1" class="checkout-skeleton" />
 
     <!-- [zh] 开始标签 `<div>` -->
     <div v-else-if="initError" class="checkout-error card-flat">
@@ -232,6 +232,7 @@
 import { RouterLink, useRouter } from 'vue-router';
 import { Ticket } from '@element-plus/icons-vue';
 import LiquidGlassSurface from '@/components/common/LiquidGlassSurface.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import AddressCardBody from '@/components/business/AddressCardBody.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
 import { useCheckoutPage } from '@/composables/useCheckoutPage';

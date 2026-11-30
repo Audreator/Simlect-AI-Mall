@@ -27,6 +27,9 @@
     <div ref="scrollRoot" class="orders-body">
       <!-- [zh] 开始标签 `<el-skeleton>` -->
       <el-skeleton :loading="loading && !list.length" animated :count="2">
+        <template #template>
+          <SkeletonList variant="order" :count="2" />
+        </template>
         <!-- [zh] SFC 区块开始（单文件组件 template/script/style 三段） -->
         <template #default>
           <!-- [zh] 开始标签 `<div>` -->

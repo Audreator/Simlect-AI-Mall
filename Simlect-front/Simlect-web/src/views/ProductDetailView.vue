@@ -304,7 +304,7 @@
     </LiquidGlassSurface>
   </div>
   <div v-else-if="loading" class="detail-loading card">
-    <el-skeleton animated :rows="10" />
+    <SkeletonList variant="detail" :count="1" />
   </div>
   <div v-else class="detail-error card">
     <el-empty :description="loadError ? '商品加载失败' : '商品不存在或已下架'">

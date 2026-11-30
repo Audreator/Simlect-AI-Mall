@@ -18,7 +18,7 @@
     </nav>
 
     <!-- [zh] 开始标签 `<el-skeleton>` -->
-    <el-skeleton v-if="pageLoading" animated :rows="10" class="pc-checkout-skeleton" />
+    <SkeletonList v-if="pageLoading" variant="checkout" :count="1" class="pc-checkout-skeleton" />
 
     <!-- [zh] 开始标签 `<section>` -->
     <section v-else-if="initError" class="pc-checkout-state">
@@ -303,6 +303,7 @@
 import { Ticket } from '@element-plus/icons-vue';
 import { RouterLink, useRouter } from 'vue-router';
 import AddressCardBody from '@/components/business/AddressCardBody.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import AddressFormPanel from '@/components/business/AddressFormPanel.vue';
 import ProductImage from '@/components/common/ProductImage.vue';
 import { useCheckoutPage } from '@/composables/useCheckoutPage';
