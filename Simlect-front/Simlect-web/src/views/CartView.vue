@@ -134,7 +134,11 @@
     </div>
 
     <div v-else-if="!pageLoading" class="cart-empty card-flat">
-      <RouterLink class="cart-empty-link" to="/">购物车空空如也，去逛逛吧</RouterLink>
+      <div class="cart-empty-art" aria-hidden="true">
+        <el-icon :size="32"><ShoppingCart /></el-icon>
+      </div>
+      <p class="cart-empty-text">购物车空空如也</p>
+      <RouterLink class="cart-empty-link" to="/">去逛逛吧</RouterLink>
     </div>
 
     <!-- [zh] 开始标签 `<section>` -->
@@ -205,6 +209,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useRouter } from 'vue-router';
+import { ShoppingCart } from '@element-plus/icons-vue';
 import LiquidGlassSurface from '@/components/common/LiquidGlassSurface.vue';
 import SkeletonList from '@/components/common/SkeletonList.vue';
 import SwipeDeleteRow from '@/components/business/SwipeDeleteRow.vue';
@@ -916,10 +921,54 @@ usePageRefresh(load);
 
 /* [zh] 样式规则 `.cart-empty {` */
 .cart-empty {
-  /* [zh] 样式规则 `padding: 18px 16px;` */
-  padding: 18px 16px;
+  /* [zh] 样式规则 `min-height: 236px;` */
+  min-height: 236px;
+  /* [zh] 样式规则 `padding: 24px 16px;` */
+  padding: 24px 16px;
+  /* [zh] 样式规则 `display: flex;` */
+  display: flex;
+  /* [zh] 样式规则 `flex-direction: column;` */
+  flex-direction: column;
+  /* [zh] 样式规则 `align-items: center;` */
+  align-items: center;
+  /* [zh] 样式规则 `justify-content: center;` */
+  justify-content: center;
+  /* [zh] 样式规则 `gap: 10px;` */
+  gap: 10px;
   /* [zh] 样式规则 `text-align: center;` */
   text-align: center;
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.cart-empty-art {` */
+.cart-empty-art {
+  /* [zh] 样式规则 `width: 72px;` */
+  width: 72px;
+  /* [zh] 样式规则 `height: 72px;` */
+  height: 72px;
+  /* [zh] 样式规则 `border-radius: 50%;` */
+  border-radius: 50%;
+  /* [zh] 样式规则 `background: $color-bg-subtle;` */
+  background: $color-bg-subtle;
+  /* [zh] 样式规则 `color: $color-text-muted;` */
+  color: $color-text-muted;
+  /* [zh] 样式规则 `display: flex;` */
+  display: flex;
+  /* [zh] 样式规则 `align-items: center;` */
+  align-items: center;
+  /* [zh] 样式规则 `justify-content: center;` */
+  justify-content: center;
+/* [zh] 样式规则 `}` */
+}
+
+/* [zh] 样式规则 `.cart-empty-text {` */
+.cart-empty-text {
+  /* [zh] 样式规则 `margin: 2px 0 0;` */
+  margin: 2px 0 0;
+  /* [zh] 样式规则 `font-size: 14px;` */
+  font-size: 14px;
+  /* [zh] 样式规则 `color: $color-text-muted;` */
+  color: $color-text-muted;
 /* [zh] 样式规则 `}` */
 }
 
@@ -927,17 +976,10 @@ usePageRefresh(load);
 .cart-empty-link {
   /* [zh] 样式规则 `font-size: 14px;` */
   font-size: 14px;
-  /* [zh] 样式规则 `color: $color-text-muted;` */
-  color: $color-text-muted;
+  /* [zh] 样式规则 `color: $color-primary;` */
+  color: $color-primary;
   /* [zh] 样式规则 `text-decoration: none;` */
   text-decoration: none;
-
-  /* [zh] 样式规则 `&:hover {` */
-  &:hover {
-    /* [zh] 样式规则 `color: $color-primary;` */
-    color: $color-primary;
-  /* [zh] 样式规则 `}` */
-  }
 /* [zh] 样式规则 `}` */
 }
 
