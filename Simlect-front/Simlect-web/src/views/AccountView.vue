@@ -220,9 +220,9 @@
           </template>
         </div>
         <el-empty v-else-if="!discoverLoading" description="暂无推荐商品" :image-size="72" />
-        <p v-if="discoverLoading" class="discover-tip">加载中…</p>
+        <SkeletonList v-if="discoverLoading" variant="product" :count="2" grid />
         <div ref="recommendSentinel" class="feed-sentinel">
-          <span v-if="discoverLoading" class="feed-tip">加载中…</span>
+          <SkeletonList v-if="discoverLoading" variant="row" :count="2" />
           <span v-else-if="recommendProducts.length >= MAX_RECOMMEND" class="feed-tip">已展示全部推荐商品</span>
           <span v-else-if="recommendSourceProducts.length === 0 && !discoverLoading" class="feed-tip">暂无推荐商品</span>
         </div>
@@ -264,7 +264,7 @@
           </button>
         </div>
         <el-empty v-else-if="!discoverLoading" description="暂无评价" :image-size="72" />
-        <p v-if="discoverLoading" class="discover-tip">加载中…</p>
+        <SkeletonList v-if="discoverLoading" variant="product" :count="2" grid />
         <button
           v-if="sortedComments.length && !commentFinished && !discoverLoading"
           type="button"
@@ -303,6 +303,7 @@ import {
 import UserAvatar from '@/components/common/UserAvatar.vue';
 import MemberSummaryCard from '@/components/account/MemberSummaryCard.vue';
 import ProductCard from '@/components/business/ProductCard.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import PcProductTile from '@/components/pc/PcProductTile.vue';
 import OrderCommentPreviewDialog from '@/components/business/OrderCommentPreviewDialog.vue';
 import { resolveImageUrl, splitImagePaths } from '@/utils/image';

@@ -80,7 +80,7 @@
       <!-- [zh] 开始标签 `<div>` -->
       <div ref="sentinelRef" class="load-sentinel" />
       <!-- [zh] 开始标签 `<p>` -->
-      <p v-if="loadingMore" class="load-tip">加载中…</p>
+      <SkeletonList v-if="loadingMore" variant="product" :count="2" grid />
       <!-- [zh] 开始标签 `<p>` -->
       <p v-else-if="finished && list.length" class="load-tip">没有更多了</p>
     <!-- [zh] 闭合标签 `</div>` -->
@@ -93,6 +93,7 @@
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import ProductCard from '@/components/business/ProductCard.vue';
+import SkeletonList from '@/components/common/SkeletonList.vue';
 import { usePageListCache } from '@/composables/usePageListCache';
 import { productApi } from '@/api/modules';
 import { filterOnSaleProducts } from '@/utils/product';
