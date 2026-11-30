@@ -704,15 +704,10 @@ html[data-platform='desktop'] {
       overflow: visible;
       box-shadow: none;
 
-      .search-category,
-      .search-divider {
-        display: none;
-      }
-
       .search-input {
-        border-top-left-radius: 18px;
-        border-bottom-left-radius: 18px;
-        padding-left: 15px;
+        border-top-left-radius: 0;
+        border-bottom-left-radius: 0;
+        padding-left: 12px;
       }
 
       .search-submit {
