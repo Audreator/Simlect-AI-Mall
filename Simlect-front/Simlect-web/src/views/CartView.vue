@@ -950,8 +950,8 @@ usePageRefresh(load);
   border-radius: 50%;
   /* [zh] 样式规则 `background: $color-bg-subtle;` */
   background: $color-bg-subtle;
-  /* [zh] 样式规则 `color: $color-text-muted;` */
-  color: $color-text-muted;
+  /* [zh] 样式规则 `color: $color-text-body;` */
+  color: $color-text-body;
   /* [zh] 样式规则 `display: flex;` */
   display: flex;
   /* [zh] 样式规则 `align-items: center;` */
