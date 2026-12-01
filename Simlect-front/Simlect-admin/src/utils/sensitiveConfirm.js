@@ -1,4 +1,4 @@
-import { ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 
 const ios26MessageBoxOptions = {
@@ -40,19 +40,26 @@ export async function promptAdminConfirmPassword(message = '此操作为敏感�
 
 
 export const ConfirmSensitive = ({ message, url, okfun, targetPath }) => {
+  // 目标操作路径：优先显式 targetPath，否则由接口地址补全管理端前缀
+  const sensitivePath = targetPath || (url ? `/admin${url}` : '')
   ElMessageBox.confirm(message, '提示', {
     ...ios26MessageBoxOptions,
     confirmButtonText: '继续',
     cancelButtonText: '取消',
   })
     .then(async () => {
-      // 目标操作路径：优先显式 targetPath，否则取调用点传入的接口 url
-      const confirmToken = await promptAdminConfirmPassword(message, targetPath || url || '')
+      const confirmToken = await promptAdminConfirmPassword(message, sensitivePath)
       if (okfun) {
         await okfun(confirmToken)
       }
     })
-    .catch(() => {})
+    .catch((error) => {
+      const reason = typeof error === 'string' ? error : error?.message
+      if (reason === 'cancel' || reason === 'close') {
+        return
+      }
+      ElMessage.error(reason || '操作未完成，请重试')
+    })
 }
 
 export { ConfirmSensitive as default }
