@@ -55,10 +55,11 @@ def _product_metadata_filter(filters: dict | None) -> dict | None:
         must.append({"range": {"metadata.minPrice": {"lte": max_price}}})
     brand = filters.get("brand")
     if brand:
-        must.append({"term": {"metadata.brand": str(brand)}})
+        # metadata.brand 映射为 text + keyword，term 必须走 keyword 子字段
+        must.append({"term": {"metadata.brand.keyword": str(brand)}})
     category_id = filters.get("category_id")
     if category_id:
-        must.append({"term": {"metadata.categoryId": str(category_id)}})
+        must.append({"term": {"metadata.categoryId.keyword": str(category_id)}})
     return {"bool": {"must": must}} if must else None
 
 
