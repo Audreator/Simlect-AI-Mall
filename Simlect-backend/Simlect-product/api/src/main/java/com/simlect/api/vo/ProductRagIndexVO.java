@@ -13,6 +13,7 @@ public class ProductRagIndexVO implements Serializable {
     private Integer status;
     private String brand;
     private String categoryId;
+    private String categoryName;
     private BigDecimal minPrice;
     private BigDecimal maxPrice;
     private List<ProductRagPropertyVO> propertyValues = new ArrayList<>();
@@ -28,6 +29,8 @@ public class ProductRagIndexVO implements Serializable {
     public void setBrand(String brand) { this.brand = brand; }
     public String getCategoryId() { return categoryId; }
     public void setCategoryId(String categoryId) { this.categoryId = categoryId; }
+    public String getCategoryName() { return categoryName; }
+    public void setCategoryName(String categoryName) { this.categoryName = categoryName; }
     public BigDecimal getMinPrice() { return minPrice; }
     public void setMinPrice(BigDecimal minPrice) { this.minPrice = minPrice; }
     public BigDecimal getMaxPrice() { return maxPrice; }

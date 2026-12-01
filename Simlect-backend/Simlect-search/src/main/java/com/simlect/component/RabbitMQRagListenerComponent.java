@@ -165,8 +165,7 @@ public class RabbitMQRagListenerComponent {
             String baseId = prefixId;
             newDocIds.add(baseId);
             // Document(Id, 内容, 元数据)
-            StringBuilder context = new StringBuilder();
-            context.append(productInfo.getProductName()).append("\n");
+            StringBuilder context = new StringBuilder(buildProductContext(productInfo));
             Map<String, Object> metaData = new HashMap<>();
             // 第一个不带SKU
             metaData.put("productId", productId);
@@ -183,6 +182,7 @@ public class RabbitMQRagListenerComponent {
                     Function.identity(), (data1, data2) -> data2));
             List<ProductRagSkuVO> dbSkuList = productInfo.getSkus() == null
                     ? List.of() : productInfo.getSkus();
+            String filterText = buildFilterText(productInfo);
             // 存带SKU的商品属性
             for (ProductRagSkuVO dbSku : dbSkuList) {
                 // 库存已迁至 simlect_stock；RAG 索引不再按 SKU.stock 过滤
@@ -210,6 +210,9 @@ public class RabbitMQRagListenerComponent {
                     if (index < propertyValueIds.length) {
                         contextWithSKU.append(",");
                     }
+                }
+                if (!filterText.isEmpty()) {
+                    contextWithSKU.append(" ").append(filterText);
                 }
                 metaDataWithSKU.put("productId", productId);
                 metaDataWithSKU.put("dataType", RagDataTypeEnum.PRODUCT.getType());
@@ -316,11 +319,101 @@ public class RabbitMQRagListenerComponent {
     private void putProductFilterMetadata(Map<String, Object> metaData, ProductRagIndexVO productInfo) {
         metaData.put("brand", productInfo.getBrand() == null ? "" : productInfo.getBrand());
         metaData.put("categoryId", productInfo.getCategoryId() == null ? "" : productInfo.getCategoryId());
+        metaData.put("categoryName", productInfo.getCategoryName() == null ? "" : productInfo.getCategoryName());
         if (productInfo.getMinPrice() != null) {
             metaData.put("minPrice", productInfo.getMinPrice());
         }
         if (productInfo.getMaxPrice() != null) {
             metaData.put("maxPrice", productInfo.getMaxPrice());
         }
+        List<String> propertyTexts = buildPropertyTexts(productInfo);
+        metaData.put("properties", propertyTexts);
+        metaData.put("style", extractStyle(productInfo));
+    }
+
+    /** 商品基础文档内容：商品名、品牌、分类、价格和全部属性值，供向量与关键词召回。 */
+    private String buildProductContext(ProductRagIndexVO productInfo) {
+        List<String> lines = new ArrayList<>();
+        if (StringUtils.isNotBlank(productInfo.getProductName())) {
+            lines.add(productInfo.getProductName());
+        }
+        if (StringUtils.isNotBlank(productInfo.getBrand())) {
+            lines.add("品牌: " + productInfo.getBrand());
+        }
+        if (StringUtils.isNotBlank(productInfo.getCategoryName())) {
+            lines.add("分类: " + productInfo.getCategoryName());
+        }
+        String priceText = buildPriceText(productInfo);
+        if (StringUtils.isNotBlank(priceText)) {
+            lines.add("价格: " + priceText);
+        }
+        lines.addAll(buildPropertyTexts(productInfo));
+        return String.join("\n", lines);
+    }
+
+    /** SKU 文档附加的筛选文本，避免每个 SKU 只靠规格名召回。 */
+    private String buildFilterText(ProductRagIndexVO productInfo) {
+        List<String> parts = new ArrayList<>();
+        if (StringUtils.isNotBlank(productInfo.getBrand())) {
+            parts.add("品牌: " + productInfo.getBrand());
+        }
+        if (StringUtils.isNotBlank(productInfo.getCategoryName())) {
+            parts.add("分类: " + productInfo.getCategoryName());
+        }
+        String priceText = buildPriceText(productInfo);
+        if (StringUtils.isNotBlank(priceText)) {
+            parts.add("价格: " + priceText);
+        }
+        String style = extractStyle(productInfo);
+        if (StringUtils.isNotBlank(style)) {
+            parts.add("风格: " + style);
+        }
+        return String.join(" ", parts);
+    }
+
+    private String buildPriceText(ProductRagIndexVO productInfo) {
+        if (productInfo.getMinPrice() == null && productInfo.getMaxPrice() == null) {
+            return "";
+        }
+        if (productInfo.getMinPrice() != null && productInfo.getMaxPrice() != null) {
+            return productInfo.getMinPrice().stripTrailingZeros().toPlainString()
+                    + "-" + productInfo.getMaxPrice().stripTrailingZeros().toPlainString() + "元";
+        }
+        return productInfo.getMinPrice() != null
+                ? productInfo.getMinPrice().stripTrailingZeros().toPlainString() + "元起"
+                : productInfo.getMaxPrice().stripTrailingZeros().toPlainString() + "元以内";
+    }
+
+    private List<String> buildPropertyTexts(ProductRagIndexVO productInfo) {
+        List<String> texts = new ArrayList<>();
+        if (productInfo.getPropertyValues() == null) {
+            return texts;
+        }
+        for (ProductRagPropertyVO property : productInfo.getPropertyValues()) {
+            if (property == null || StringUtils.isBlank(property.getPropertyName())
+                    || StringUtils.isBlank(property.getPropertyValue())) {
+                continue;
+            }
+            texts.add(property.getPropertyName().trim() + ": " + property.getPropertyValue().trim());
+        }
+        return texts;
+    }
+
+    /** 风格属性没有统一字段，按属性名匹配；没有风格时写空串。 */
+    private String extractStyle(ProductRagIndexVO productInfo) {
+        if (productInfo.getPropertyValues() == null) {
+            return "";
+        }
+        for (ProductRagPropertyVO property : productInfo.getPropertyValues()) {
+            if (property == null || StringUtils.isBlank(property.getPropertyName())
+                    || StringUtils.isBlank(property.getPropertyValue())) {
+                continue;
+            }
+            String name = property.getPropertyName().trim();
+            if (name.contains("风格") || name.contains("款式")) {
+                return property.getPropertyValue().trim();
+            }
+        }
+        return "";
     }
 }

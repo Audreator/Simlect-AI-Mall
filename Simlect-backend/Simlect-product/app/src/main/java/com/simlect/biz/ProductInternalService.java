@@ -12,13 +12,16 @@ import com.simlect.api.enums.ProductStatusEnum;
 import com.simlect.entity.po.ProductInfo;
 import com.simlect.entity.po.ProductPropertyValue;
 import com.simlect.entity.po.ProductSku;
+import com.simlect.entity.po.SysCategory;
 import com.simlect.entity.query.ProductInfoQuery;
 import com.simlect.entity.query.ProductPropertyValueQuery;
 import com.simlect.entity.query.ProductSkuQuery;
+import com.simlect.entity.query.SysCategoryQuery;
 import com.simlect.exception.BusinessException;
 import com.simlect.mappers.ProductInfoMapper;
 import com.simlect.mappers.ProductPropertyValueMapper;
 import com.simlect.mappers.ProductSkuMapper;
+import com.simlect.mappers.SysCategoryMapper;
 import com.simlect.utils.StringTools;
 import jakarta.annotation.Resource;
 import org.springframework.beans.BeanUtils;
@@ -40,6 +43,8 @@ public class ProductInternalService {
     private ProductSkuMapper<ProductSku, ProductSkuQuery> productSkuMapper;
     @Resource
     private ProductPropertyValueMapper<ProductPropertyValue, ProductPropertyValueQuery> productPropertyValueMapper;
+    @Resource
+    private SysCategoryMapper<SysCategory, SysCategoryQuery> sysCategoryMapper;
 
     public ProductSnapshotBatchVO snapshotBatch(List<String> productIds) {
         ProductSnapshotBatchVO vo = new ProductSnapshotBatchVO();
@@ -163,6 +168,9 @@ public class ProductInternalService {
         // 只有复核通过的品牌才进入 RAG metadata，待复核/已驳回写空避免误筛
         vo.setBrand(approvedBrand(product));
         vo.setCategoryId(product.getCategoryId());
+        if (!StringTools.isEmpty(product.getCategoryId())) {
+            vo.setCategoryName(sysCategoryMapper.selectNameByCategoryId(product.getCategoryId()));
+        }
         vo.setMinPrice(product.getMinPrice());
         vo.setMaxPrice(product.getMaxPrice());
 
