@@ -203,6 +203,7 @@ const updateSkuStock = async (row) => {
   }
   proxy.ConfirmSensitive({
     message: `确定要${row.stockUpdateType > 0 ? '增加' : '减少'}库存 ${row.changeStock} 吗？`,
+    url: proxy.Api.updateSkuStock,
     okfun: async (sensitiveConfirmToken) => {
       let result = await proxy.Request({
         url: proxy.Api.updateSkuStock,
