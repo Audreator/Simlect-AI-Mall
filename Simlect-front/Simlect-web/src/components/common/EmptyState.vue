@@ -89,7 +89,7 @@ const iconBoxSize = computed(() => (props.compact ? 56 : 76));
   justify-content: center;
   border-radius: 50%;
   background: $color-bg-subtle;
-  color: #181818;
+  color: $color-text-muted;
 }
 
 .app-empty :deep(.el-empty__image) {
@@ -97,6 +97,8 @@ const iconBoxSize = computed(() => (props.compact ? 56 : 76));
 }
 
 .app-empty .app-empty-icon :deep(svg) {
+  color: inherit;
+  fill: currentColor;
   width: 1em;
   height: 1em;
 }
