@@ -5,12 +5,12 @@ import structlog  # import statement — 结构化日志
 
 from app.constants import PRODUCT_CANDIDATE_SIZE, PRODUCT_RESULT_SIZE, PRODUCT_STATUS_ON_SALE  # import statement — 检索常量
 from app.domain.intent.rules import looks_like_browse_recommend  # import statement — 浏览推荐意图规则
+from app.rag.reranker import rerank_products  # import statement — 混检索相关度重排
 from app.rag.retriever import rag_retriever  # import statement — RAG 检索器
 from app.rag.rrf import rrf_merge  # import statement — RRF 融合算法
 from app.services.java_internal_client import java_internal_client  # import statement — Java 商品 API
 from app.services.product_search_query import (  # import statement — 搜索词规范化与相关性过滤
     SearchConstraints,
-    filter_products_by_query_relevance,
     load_category_names,
     load_search_dicts,
     normalize_product_search_query,
@@ -252,24 +252,8 @@ class ProductService:  # 商品搜索服务 — 类似 Java @Service
             products = await self._load_products_by_ids(product_ids)  # 批量加载商品详情
             if products:
                 source = "hybrid"
-                # Vector/keyword often returns unrelated hot junk — drop non-matching titles.
-                relevant = filter_products_by_query_relevance(products, query)  # 标题相关性过滤
-                if not relevant:
-                    logger.info(
-                        "hybrid_relevance_miss",
-                        query=query,
-                        candidates=len(products),
-                    )
-                    products = []
-                    source = "none"
-                elif len(relevant) < len(products):
-                    logger.info(
-                        "hybrid_relevance_filtered",
-                        query=query,
-                        before=len(products),
-                        after=len(relevant),
-                    )
-                    products = relevant
+                # RRF 后按与查询的相关度重排，相关商品置顶，不再丢弃候选
+                products = await rerank_products(query, products)
         else:
             products = []  # 无 query 则无结果
 
