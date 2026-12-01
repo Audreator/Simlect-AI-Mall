@@ -89,7 +89,7 @@ const iconBoxSize = computed(() => (props.compact ? 56 : 76));
   justify-content: center;
   border-radius: 50%;
   background: $color-bg-subtle;
-  color: $color-text-body;
+  color: #181818;
 }
 
 .app-empty :deep(.el-empty__image) {
